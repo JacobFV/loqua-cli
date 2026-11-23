@@ -1,0 +1,61 @@
+{
+  "name": "loqua",
+  "version": "0.1.0",
+  "description": "Command line tool for Loqua: extract, translate, and sync your app's strings with AI.",
+  "license": "MIT",
+  "author": "Loqua contributors",
+  "type": "module",
+  "bin": {
+    "loqua": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "action",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "i18n",
+    "l10n",
+    "internationalization",
+    "translation",
+    "cli",
+    "react",
+    "loqua"
+  ],
+  "dependencies": {
+    "@babel/parser": "^7.26.0",
+    "commander": "^12.1.0",
+    "picocolors": "^1.1.1",
+    "picomatch": "^4.0.2",
+    "tinyglobby": "^0.2.10"
+  },
+  "devDependencies": {
+    "@babel/types": "^7.26.0",
+    "@loqua/core": "link:../core",
+    "@loqua/react": "link:../react",
+    "@types/node": "^20.17.0",
+    "@types/picomatch": "^3.0.1",
+    "@types/react": "^19.0.0",
+    "esbuild": "^0.24.0",
+    "react": "^19.0.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8"
+  }
+}

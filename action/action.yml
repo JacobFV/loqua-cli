@@ -1,0 +1,166 @@
+name: Loqua translate
+description: Extract strings, translate them with Loqua, and open or update a pull request with the changed locale files.
+author: Loqua contributors
+branding:
+  icon: globe
+  color: blue
+
+inputs:
+  api-key:
+    description: Loqua project API key (needs `translations:enqueue`; add `translations:write` to publish and `files:write` for the `files` config). Store it as a secret.
+    required: true
+  project-id:
+    description: Loqua project id. Optional when it is set in loqua.config.json.
+    required: false
+    default: ""
+  config:
+    description: Path to loqua.config.json, relative to the repository root.
+    required: false
+    default: loqua.config.json
+  publish:
+    description: Publish the translations to the CDN after translating ("true" / "false"). Empty means "use `publish` from the config".
+    required: false
+    default: ""
+  branch-prefix:
+    description: Prefix of the branch the pull request is opened from. The current branch name is appended.
+    required: false
+    default: loqua/translations-
+  locales:
+    description: Comma-separated target locales overriding the config.
+    required: false
+    default: ""
+  args:
+    description: Extra arguments passed to `loqua translate` (for example `--ignore-errors --timeout 1200`).
+    required: false
+    default: ""
+  api-url:
+    description: Loqua API base URL (defaults to the hosted API).
+    required: false
+    default: ""
+  cli-version:
+    description: Version of the `loqua` npm package to run.
+    required: false
+    default: latest
+  node-version:
+    description: Node.js version to install. Set to "" to use the runner's Node.
+    required: false
+    default: "20"
+  create-pr:
+    description: Open or update a pull request with the changed files ("true" / "false"). When "false" the files are only left in the workspace.
+    required: false
+    default: "true"
+  pr-title:
+    description: Title of the pull request.
+    required: false
+    default: "chore(i18n): update translations"
+  commit-message:
+    description: Commit message for the translation commit.
+    required: false
+    default: "chore(i18n): update translations"
+  github-token:
+    description: "Token used to push the branch and open the pull request. Needs `contents: write` and `pull-requests: write`."
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  changed:
+    description: '"true" when translate changed any file.'
+    value: ${{ steps.changes.outputs.changed }}
+  pr-url:
+    description: URL of the opened or updated pull request (empty when nothing changed).
+    value: ${{ steps.pr.outputs.url }}
+  pr-number:
+    description: Number of the opened or updated pull request.
+    value: ${{ steps.pr.outputs.number }}
+  result:
+    description: The JSON document printed by `loqua translate --json`.
+    value: ${{ steps.translate.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      if: ${{ inputs.node-version != '' }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Run loqua translate
+      id: translate
+      shell: bash
+      env:
+        LOQUA_API_KEY: ${{ inputs.api-key }}
+        LOQUA_PROJECT_ID: ${{ inputs.project-id }}
+        LOQUA_API_URL: ${{ inputs.api-url }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_PUBLISH: ${{ inputs.publish }}
+        INPUT_LOCALES: ${{ inputs.locales }}
+        INPUT_ARGS: ${{ inputs.args }}
+        INPUT_CLI_VERSION: ${{ inputs.cli-version }}
+        LOQUA_BRANCH: ${{ github.head_ref || github.ref_name }}
+      run: |
+        set -euo pipefail
+        args=(translate --config "$INPUT_CONFIG" --branch "$LOQUA_BRANCH" --json)
+        case "$INPUT_PUBLISH" in
+          true) args+=(--publish) ;;
+          false) args+=(--no-publish) ;;
+        esac
+        if [ -n "$INPUT_LOCALES" ]; then args+=(--locales "$INPUT_LOCALES"); fi
+        # Word-split extra args on purpose.
+        # shellcheck disable=SC2206
+        extra=($INPUT_ARGS)
+        result_file="$(mktemp)"
+        npx --yes "loqua@${INPUT_CLI_VERSION}" "${args[@]}" "${extra[@]}" > "$result_file"
+        {
+          echo "result<<LOQUA_EOF"
+          cat "$result_file"
+          echo "LOQUA_EOF"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Detect changed files
+      id: changes
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ -n "$(git status --porcelain)" ]; then
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          git status --short
+        else
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          echo "Translations are up to date."
+        fi
+
+    - name: Open or update the pull request
+      id: pr
+      if: ${{ steps.changes.outputs.changed == 'true' && inputs.create-pr == 'true' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        BASE: ${{ github.head_ref || github.ref_name }}
+        PREFIX: ${{ inputs.branch-prefix }}
+        TITLE: ${{ inputs.pr-title }}
+        MESSAGE: ${{ inputs.commit-message }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        head="${PREFIX}${BASE}"
+        git config user.name "loqua[bot]"
+        git config user.email "loqua-bot@users.noreply.github.com"
+        git checkout -B "$head"
+        git add -A
+        git commit -m "$MESSAGE"
+        git push --force origin "$head"
+
+        body="$(printf 'Translations generated by \`loqua translate\` in [this workflow run](%s).\n\nReview the changed locale files, then merge to ship them.\n' "$RUN_URL")"
+        number="$(gh pr list --head "$head" --base "$BASE" --state open --json number --jq '.[0].number // empty')"
+        if [ -n "$number" ]; then
+          gh pr edit "$number" --title "$TITLE" --body "$body" > /dev/null
+          echo "Updated pull request #$number"
+        else
+          gh pr create --head "$head" --base "$BASE" --title "$TITLE" --body "$body" > /dev/null
+          number="$(gh pr list --head "$head" --base "$BASE" --state open --json number --jq '.[0].number')"
+          echo "Opened pull request #$number"
+        fi
+        url="$(gh pr view "$number" --json url --jq .url)"
+        echo "number=$number" >> "$GITHUB_OUTPUT"
+        echo "url=$url" >> "$GITHUB_OUTPUT"
