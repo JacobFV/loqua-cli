@@ -96,6 +96,16 @@ describe("init", () => {
     });
     expect(fs.existsSync(path.join(root, ".env.local"))).toBe(false);
     expect(res.json.nextSteps.join("\n")).toContain("loqua login");
+    expect(res.json.nextSteps.join("\n")).toContain("npm install -D @loqua/cli");
+    expect(res.json.notice).toContain("https://github.com/JacobFV/loqua");
+  });
+
+  it("prints the not-on-npm notice after the next steps", async () => {
+    writeFiles(root, { "package.json": { name: "srv", dependencies: { express: "5" } }, "server/index.ts": "" });
+    const res = await cli(["init", "--cwd", root, "--yes"]);
+    expect(res.code).toBe(0);
+    expect(res.stdout + res.stderr).toContain("not on npm yet");
+    expect(readJson(path.join(root, "loqua.config.json")).src).toEqual(["server/**/*.{ts,tsx,js,jsx}"]);
   });
 
   it("creates the project and a key through the session, writing .env.local and .gitignore", async () => {
