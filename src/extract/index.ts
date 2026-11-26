@@ -4,10 +4,12 @@ import { glob } from "tinyglobby";
 import type { LoquaConfig } from "../config.js";
 import { extractDictionary } from "./dictionary.js";
 import { extractFromSource, mentionsLoqua } from "./source.js";
+import { extractFromVue, vueMentionsLoqua } from "./vue.js";
 import type { Diagnostic, ExtractedEntry, UniqueEntry } from "./types.js";
 
 export * from "./types.js";
 export { extractFromSource } from "./source.js";
+export { extractFromVue } from "./vue.js";
 export { extractDictionary } from "./dictionary.js";
 
 export const DEFAULT_IGNORE = ["**/node_modules/**", "**/dist/**", "**/build/**", "**/.next/**", "**/.git/**", "**/*.d.ts"];
@@ -86,8 +88,9 @@ export async function extractProject(root: string, config: Pick<LoquaConfig, "sr
   let filesWithMessages = 0;
   for (const rel of files) {
     const code = await fs.promises.readFile(path.join(root, rel), "utf8");
-    if (!mentionsLoqua(code)) continue;
-    const result = extractFromSource(code, toPosix(rel), { dictionaryIds });
+    const isVue = rel.toLowerCase().endsWith(".vue");
+    if (!(isVue ? vueMentionsLoqua(code) : mentionsLoqua(code))) continue;
+    const result = isVue ? extractFromVue(code, toPosix(rel), { dictionaryIds }) : extractFromSource(code, toPosix(rel), { dictionaryIds });
     if (result.entries.length > 0) filesWithMessages++;
     entries.push(...result.entries);
     diagnostics.push(...result.diagnostics);

@@ -7,7 +7,7 @@ export interface SourceLocation {
   column: number;
 }
 
-export type EntryKind = "jsx" | "t" | "dictionary";
+export type EntryKind = "jsx" | "t" | "msg" | "dictionary";
 
 /** One translatable unit found in source. */
 export interface ExtractedEntry extends SourceLocation {
@@ -22,6 +22,7 @@ export interface ExtractedEntry extends SourceLocation {
 export type DiagnosticCode =
   | "parse_error"
   | "non_literal_child"
+  | "unsupported_template"
   | "dynamic_t_argument"
   | "dynamic_context"
   | "dynamic_prop"
