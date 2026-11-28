@@ -1,18 +1,24 @@
-# loqua
+# @loqua/cli
 
-> **Not on npm yet.** The `@loqua/*` packages and the `loqua` CLI are not published to the npm registry, so the `npm install` / `npx loqua` commands below will not work as written until they are. For now, clone [JacobFV/loqua](https://github.com/JacobFV/loqua) with `--recurse-submodules`, run `pnpm run bootstrap`, and link the packages (`pnpm add link:/path/to/loqua/packages/react`) or run the CLI with `node /path/to/loqua/packages/cli/dist/cli.js`.
+> **Not on npm yet.** `@loqua/cli` and the other `@loqua/*` packages are not published to the npm registry yet, so the `npm install` / `npx` commands below will not work as written until they are. For now, clone [JacobFV/loqua](https://github.com/JacobFV/loqua) with `--recurse-submodules`, run `pnpm run bootstrap`, and link the packages (`pnpm add link:/path/to/loqua/packages/react`), or run the CLI with `node /path/to/loqua/packages/cli/dist/cli.js`. [`action/dist/cli.cjs`](./action/dist/cli.cjs) in this repository is a single-file build with every dependency inlined: `node cli.cjs --help` works with no install at all.
 
 The command line tool for [Loqua](https://loqua-web.jacobfv123.workers.dev), AI-powered
 internationalization. It finds every translatable string in your app and sends only the new
 ones to the Loqua API. It then writes the translated locale files your app loads at runtime.
 
 ```sh
+npm install -D @loqua/cli
 npx loqua init        # detect your framework, write loqua.config.json, set up credentials
 npx loqua translate   # extract → translate → write public/_loqua/<locale>.json
 ```
 
-- Static extraction of `<T>`, `t()` and dictionary entries from TS/TSX/JS/JSX. It produces
-  the same message strings and hashes as the `@loqua/react` runtime (both use `@loqua/core`).
+The package is `@loqua/cli`; the command it installs is `loqua`. Without installing it first,
+use `npx @loqua/cli <command>` (for example `npx @loqua/cli init`).
+
+- Static extraction of `<T>`, `t()`, `msg()` and dictionary entries from TS/TSX/JS/JSX and Vue
+  single-file components, for `@loqua/react`, `@loqua/react-native`, `@loqua/tanstack-start`,
+  `@loqua/vue` and `@loqua/node`. It produces the same message strings and hashes as those
+  runtimes (all of them use `@loqua/core`).
 - Incremental: `loqua.lock.json` records what is already translated, so repeat runs send
   only changes.
 - Translates whole files (JSON, YAML, Markdown, PO, …) through the `files` config.
@@ -26,13 +32,17 @@ dependencies.
 ## Install
 
 ```sh
-npm install --save-dev loqua     # or pnpm add -D loqua / yarn add -D loqua
-npx loqua --help
+npm install --save-dev @loqua/cli   # or pnpm add -D @loqua/cli / yarn add -D @loqua/cli
+npx loqua --help                    # once installed, `npx loqua` runs the local binary
+npx @loqua/cli --help               # one-off, without adding it to package.json
 ```
+
+(`npx loqua` without `@loqua/cli` installed would fetch the unrelated npm package `loqua`.)
 
 ## Quick start
 
 ```sh
+npm install -D @loqua/cli
 npx loqua login                   # email + password; the session is stored in ~/.config/loqua
 npx loqua init --create-project   # writes loqua.config.json, creates a project + API key in .env.local
 npx loqua translate
@@ -57,6 +67,33 @@ export function Greeting({ name }: { name: string }) {
 `loqua translate` extracts `Hello <0>{name}</0>, welcome back!` and `Save changes` and
 translates them into every configured locale. It writes `public/_loqua/es.json`, etc., keyed
 by message hash.
+
+The same works for server code with `@loqua/node` (`npm install @loqua/node`):
+
+```ts
+import { getLoqua, msg } from "@loqua/node";
+
+const SUBJECT = msg("Your invoice for {month}", { context: "email subject" });
+
+export async function invoiceEmail(month: string) {
+  const t = await getLoqua();
+  return { subject: t(SUBJECT, { month }), body: t("Thanks for your order!") };
+}
+```
+
+and for Vue with `@loqua/vue` (`npm install @loqua/vue`), in `<script>` and in templates:
+
+```vue
+<script setup lang="ts">
+import { useLoqua } from "@loqua/vue";
+const t = useLoqua();
+</script>
+
+<template>
+  <T>Hello <b><Var name="name">{{ name }}</Var></b>, welcome back!</T>
+  <button :title="t('Save your changes')">{{ t("Save") }}</button>
+</template>
+```
 
 ## Configuration: `loqua.config.json`
 
@@ -116,16 +153,20 @@ goes to stdout and progress goes to stderr.
 
 Sets up Loqua in the current project. In a terminal it runs as an interactive wizard. With
 `--yes` (or in CI) it runs headless. It detects the framework (Next.js App Router or Pages
-Router, Vite, Create React App, Remix, React Router, plain React, Node) and writes
-`loqua.config.json` with suitable `src` globs. It can optionally create the project and an
+Router, Vite, Create React App, Remix, React Router, TanStack Start, React Native / Expo, plain
+React, Vue / Nuxt, Node) and writes `loqua.config.json` with suitable `src` globs. The globs
+include `.vue` when Vue is detected, and server directories (`server/`, `api/`, `routes/`,
+`src/server/`, when they exist) when the project depends on a Node server framework
+(Express, Fastify, Hono, Koa, NestJS, h3/Nuxt) or on `@loqua/node`. It can optionally create the project and an
 API key through your logged-in session. It saves `LOQUA_PROJECT_ID` / `LOQUA_API_KEY` to
-`.env.local`, adds that file to `.gitignore` if needed, and prints next steps.
+`.env.local`, adds that file to `.gitignore` if needed, and prints next steps (ending with a
+one-line reminder that the `@loqua/*` packages are not on npm yet, while that is true).
 
 | Option | |
 | --- | --- |
 | `-y, --yes` | accept detected defaults without prompting |
 | `--force` | overwrite an existing `loqua.config.json` |
-| `--framework <id>` | `next-app`, `next-pages`, `vite`, `cra`, `remix`, `react-router`, `react`, `node` |
+| `--framework <id>` | `next-app`, `next-pages`, `vite`, `cra`, `remix`, `react-router`, `tanstack-start`, `react-native`, `react`, `vue`, `node` |
 | `-l, --locales <codes>` / `--default-locale <code>` | target / source locales (default `es,fr` / `en`) |
 | `--src <globs>`, `--output <path>`, `--dictionary <path>` | override the suggested values |
 | `--create-project [name]` | create a project via the API (needs `loqua login`); name defaults to package.json `name` |
@@ -266,10 +307,15 @@ loqua api GET /v1/projects/:projectId/strings -q status=missing -q locale=fr
 
 ## What gets extracted
 
-Imports are recognized from `@loqua/react`, `@loqua/react/next` and `@loqua/react/server`.
-Aliases (`import { T as Trans }`), namespace imports (`L.T`, `L.useLoqua()`) and CommonJS
-`require` destructuring are all supported. Components named `T` imported from elsewhere are
-ignored.
+Imports are recognized from `@loqua/react` (and its subpaths `@loqua/react/next`,
+`@loqua/react/server`), `@loqua/react-native`, `@loqua/tanstack-start`, `@loqua/vue` and
+`@loqua/node`, including their subpaths. `@loqua/react-native` and `@loqua/tanstack-start`
+re-export the React surface, so they are handled exactly like `@loqua/react`. Aliases
+(`import { T as Trans }`), namespace imports (`L.T`, `L.useLoqua()`) and CommonJS `require`
+destructuring are all supported. Components named `T` imported from elsewhere are ignored.
+
+Files are scanned when they match `src`: `.ts .tsx .js .jsx .mjs .cjs …` with Babel, and `.vue`
+single-file components as described [below](#vue-single-file-components).
 
 ### `<T>` → message
 
@@ -302,6 +348,45 @@ calls on `useDictionary()` / `getDictionary()` are checked against the dictionar
 
 Hash: `sha256(JSON.stringify(["ICU", message, context ?? ""]))`, first 32 hex characters,
 identical to the runtime.
+
+### `@loqua/node`
+
+| Code | Extracted |
+| --- | --- |
+| `const t = await getLoqua()` / `getLoqua("es")` | `t("…", { $context, $id })` calls, and `t.resolve("…")` |
+| `msg("…", { context, id })` | the descriptor's message (kind `msg`). `t(DESCRIPTOR)` is then not an error, also when the descriptor is imported or a member (`MESSAGES.subject`). |
+| `getDictionary()` | `d("id")` calls are checked against the dictionary file |
+| `req.t("…")` / `request.t("…")` (`loquaExpress`, `loquaFastify`), `const { t } = req`, Hono `c.get("t")("…")` | `t` calls. Enabled in files that import anything from `@loqua/node`, a type-only import such as `import type { LoquaRequestExtensions } from "@loqua/node"` included. |
+| `withRequestLocale(req, (t, locale) => …)` | the callback's first parameter is a `t` |
+| `tx(text)` | nothing: it translates arbitrary runtime text and is never extracted |
+
+Every message hashes exactly like `@loqua/node` does at runtime (`hashSourceSync({ source,
+context })`); `test/node-parity.test.ts` checks this against the built `../node` package.
+
+### Vue single-file components
+
+- `<script>` and `<script setup>` blocks (`lang` `js`, `ts`, `jsx`, `tsx`) are extracted like
+  any other module: `const t = useLoqua()` from `@loqua/vue`, then `t("…")`.
+- Template expressions are extracted as `t()` calls: interpolations (`{{ t("Save") }}`), bindings
+  (`:title="t('Save')"`, `v-text`, …), event handlers (`@click="notify(t('Saved'))"`) and dynamic
+  directive arguments. `t` is any top-level `useLoqua()` binding of `<script setup>` (whatever
+  its name), `t` when the component imports from `@loqua/vue` (Options API `setup()` returning
+  `t`), and the global `$t`. Because `}}` ends a Vue interpolation, ICU plurals such as
+  `{count, plural, … {# items}}` belong in an attribute binding (`v-text="t('…')"`) or in the
+  script.
+- `<T>` in templates follows the normative "Serialization" section of the
+  [`@loqua/vue` README](https://github.com/JacobFV/loqua-vue#serialization): Vue's own parser
+  (`@vue/compiler-dom`, default `whitespace: "condense"`) produces the text; `Var`, `Num`,
+  `Currency` (default `USD`), `DateTime`, `Plural` and `Branch` map to core's `JsxNode` tree
+  with attributes or `<template #one>`-style slots as branches; every other tag, including
+  kebab-case spellings and a nested `<T>`, is an ordinary element; message roots are trimmed;
+  then `serializeJsx` gives the message. Loqua components are recognized by their exact
+  PascalCase name or by a local name imported from `@loqua/vue` (`import { Var as V }`).
+  `{{ … }}` outside `Var`-like content, comments, `v-if` / `v-for` / `key`, `<slot>`, plain
+  `<template>`, `<pre>` / `<textarea>` / `v-pre`, named slots on other elements, dynamic slot
+  names, `v-bind="object"` on `Plural` / `Branch` and non-literal `name` / `currency` /
+  `context` / branch attributes are reported with `file:line:col`, and that `<T>` is skipped.
+- Templates with `lang="pug"` (or any non-HTML `lang`) are not scanned.
 
 ## Lock file
 
@@ -339,7 +424,7 @@ needs `translations:enqueue`".
 ## Programmatic use
 
 ```ts
-import { run, extractProject, loadConfig } from "loqua";
+import { run, extractProject, loadConfig } from "@loqua/cli";
 
 const code = await run(["translate", "--json"]);           // returns the exit code
 const { config, root } = loadConfig({ cwd: process.cwd() });
@@ -350,13 +435,30 @@ const { unique, diagnostics } = await extractProject(root, config);
 
 ```sh
 pnpm install
-pnpm build      # tsup → dist/cli.js (bin) + dist/index.js, @loqua/core bundled
+pnpm build      # tsup → dist/cli.js (bin) + dist/index.js, @loqua/core bundled;
+                # then scripts/build-action.mjs → action/dist/cli.cjs (everything bundled)
 pnpm test       # vitest: extractor fixtures, config, paths, lock, e2e against a mock API
 pnpm typecheck
 ```
 
+`@loqua/core` and `@loqua/react` are devDependencies with real ranges (`^0.1.0`);
+`pnpm-workspace.yaml` `overrides` link them to `../core` and `../react` for local development.
+
 `test/react-parity.test.ts` compares extraction against the built `../react` runtime and its
-example app when they exist, and skips otherwise.
+example app when they exist, and skips otherwise. `test/node-parity.test.ts` does the same for
+`../node`, and `test/vue-extraction.test.ts` runs the `@loqua/vue` serialization fixtures from
+`../vue/test/fixtures` when they exist.
+
+`action/dist/cli.cjs` is committed because the GitHub Action runs it directly. Its first line
+embeds a hash of `src/` and the dependency ranges; `test/action-bundle.test.ts` fails when that
+hash is stale, so run `pnpm build` and commit the result after changing the source.
+
+### Publishing
+
+`pnpm publish` runs `prepublishOnly` (build + test). The tarball contains only `dist/`,
+`README.md`, `LICENSE` and `package.json` (`pnpm pack` to check). `publishConfig.access` is
+`public`. When the packages are on npm, set `PREPUBLISH_NOTICE` in `src/notice.ts` to `null`
+and remove the "Not on npm yet" notes from the READMEs.
 
 ## License
 
