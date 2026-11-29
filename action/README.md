@@ -30,7 +30,7 @@ jobs:
   translate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: JacobFV/loqua-cli/action@main
         with:
           api-key: ${{ secrets.LOQUA_API_KEY }}
@@ -57,7 +57,7 @@ the setting or pass a personal access token as `github-token`.
 | `args` | `""` | Extra `loqua translate` flags, e.g. `--ignore-errors --timeout 1200`. |
 | `api-url` | `""` | API base URL. Empty uses the hosted API. |
 | `cli-version` | `""` | Empty runs the bundled `dist/cli.cjs` (no npm). A version or dist-tag (`0.1.0`, `latest`) runs `npx @loqua/cli@<version>` instead. |
-| `node-version` | `20` | Node.js version to set up. Empty uses the runner's Node. |
+| `node-version` | `22` | Node.js version to set up. Empty uses the runner's Node. |
 | `create-pr` | `true` | Set to `false` to leave the files in the workspace, e.g. to commit them yourself or upload them as an artifact. |
 | `pr-title` / `commit-message` | `chore(i18n): update translations` | |
 | `github-token` | `${{ github.token }}` | Token for pushing and opening the pull request. |
@@ -80,8 +80,8 @@ the setting or pass a personal access token as `github-token`.
   separate job; it needs no install:
 
   ```yaml
-  - uses: actions/checkout@v4
-  - uses: actions/checkout@v4
+  - uses: actions/checkout@v5
+  - uses: actions/checkout@v5
     with: { repository: JacobFV/loqua-cli, path: .loqua-cli }
   - run: node .loqua-cli/action/dist/cli.cjs validate
   ```
