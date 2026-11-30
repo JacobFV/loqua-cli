@@ -44,7 +44,7 @@ inputs:
   node-version:
     description: Node.js version to install. Set to "" to use the runner's Node.
     required: false
-    default: "20"
+    default: "22"
   create-pr:
     description: Open or update a pull request with the changed files ("true" / "false"). When "false" the files are only left in the workspace.
     required: false
@@ -81,7 +81,7 @@ runs:
   steps:
     - name: Set up Node.js
       if: ${{ inputs.node-version != '' }}
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
         node-version: ${{ inputs.node-version }}
 
