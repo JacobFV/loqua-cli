@@ -1,0 +1,6 @@
+{
+  "17a8777eeee84f2480e1fd0079d7cdd0": "{count, plural, one {Tienes un mensaje sin leer.} other {Tienes {unread, number} mensajes sin leer.}}",
+  "2cc4a37dbcf21ac5c19cddf9e8d76433": "¡Bienvenido de nuevo, <0>{name}</0>! Tu panel está listo.",
+  "920ae25cb7a4df3a77d32690345f40ed": "Hola {name}, tu pedido ha sido enviado.",
+  "9c7ff289d751c0a52740a0dbefd60bc3": "Guardar cambios"
+}

@@ -1,0 +1,8 @@
+{
+  "title": "設定",
+  "greeting": "おはようございます、{name}さん！",
+  "actions": {
+    "save": "保存",
+    "cancel": "キャンセルして戻る"
+  }
+}
