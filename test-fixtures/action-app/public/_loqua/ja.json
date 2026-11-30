@@ -1,0 +1,6 @@
+{
+  "17a8777eeee84f2480e1fd0079d7cdd0": "{count, plural, other {未読メッセージが{unread, number}件あります。}}",
+  "2cc4a37dbcf21ac5c19cddf9e8d76433": "おかえりなさい、<0>{name}</0>さん！ダッシュボードの準備ができました。",
+  "920ae25cb7a4df3a77d32690345f40ed": "こんにちは、{name}さん。ご注文は発送されました。",
+  "9c7ff289d751c0a52740a0dbefd60bc3": "変更を保存"
+}
