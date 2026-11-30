@@ -1,22 +1,22 @@
-name: Loqua translate
-description: Extract strings, translate them with Loqua, and open or update a pull request with the changed locale files.
-author: Loqua contributors
+name: Generic Translation translate
+description: Extract strings, translate them with GenericTranslation, and open or update a pull request with the changed locale files.
+author: Generic Translation contributors
 branding:
   icon: globe
   color: blue
 
 inputs:
   api-key:
-    description: Loqua project API key (needs `translations:enqueue`; add `translations:write` to publish and `files:write` for the `files` config). Store it as a secret.
+    description: Generic Translation project API key (needs `translations:enqueue`; add `translations:write` to publish and `files:write` for the `files` config). Store it as a secret.
     required: true
   project-id:
-    description: Loqua project id. Optional when it is set in loqua.config.json.
+    description: Generic Translation project id. Optional when it is set in generic-translation.config.json.
     required: false
     default: ""
   config:
-    description: Path to loqua.config.json, relative to the repository root.
+    description: Path to generic-translation.config.json, relative to the repository root.
     required: false
-    default: loqua.config.json
+    default: generic-translation.config.json
   publish:
     description: Publish the translations to the CDN after translating ("true" / "false"). Empty means "use `publish` from the config".
     required: false
@@ -24,21 +24,21 @@ inputs:
   branch-prefix:
     description: Prefix of the branch the pull request is opened from. The current branch name is appended.
     required: false
-    default: loqua/translations-
+    default: generic-translation/translations-
   locales:
     description: Comma-separated target locales overriding the config.
     required: false
     default: ""
   args:
-    description: Extra arguments passed to `loqua translate` (for example `--ignore-errors --timeout 1200`).
+    description: Extra arguments passed to `generic-translation translate` (for example `--ignore-errors --timeout 1200`).
     required: false
     default: ""
   api-url:
-    description: Loqua API base URL (defaults to the hosted API).
+    description: Generic Translation API base URL (defaults to the hosted API).
     required: false
     default: ""
   cli-version:
-    description: Optional. Empty (the default) runs the CLI bundled with this action (`dist/cli.cjs`, no npm needed). Set a version or dist-tag (for example `0.1.0` or `latest`) to run `npx @loqua/cli@<version>` instead.
+    description: Optional. Empty (the default) runs the CLI bundled with this action (`dist/cli.cjs`, no npm needed). Set a version or dist-tag (for example `0.1.0` or `latest`) to run `npx @generic-translation/cli@<version>` instead.
     required: false
     default: ""
   node-version:
@@ -73,7 +73,7 @@ outputs:
     description: Number of the opened or updated pull request.
     value: ${{ steps.pr.outputs.number }}
   result:
-    description: The JSON document printed by `loqua translate --json`.
+    description: The JSON document printed by `generic-translation translate --json`.
     value: ${{ steps.translate.outputs.result }}
 
 runs:
@@ -85,22 +85,22 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
 
-    - name: Run loqua translate
+    - name: Run generic-translation translate
       id: translate
       shell: bash
       env:
-        LOQUA_API_KEY: ${{ inputs.api-key }}
-        LOQUA_PROJECT_ID: ${{ inputs.project-id }}
-        LOQUA_API_URL: ${{ inputs.api-url }}
+        GENERIC_TRANSLATION_API_KEY: ${{ inputs.api-key }}
+        GENERIC_TRANSLATION_PROJECT_ID: ${{ inputs.project-id }}
+        GENERIC_TRANSLATION_API_URL: ${{ inputs.api-url }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_PUBLISH: ${{ inputs.publish }}
         INPUT_LOCALES: ${{ inputs.locales }}
         INPUT_ARGS: ${{ inputs.args }}
         INPUT_CLI_VERSION: ${{ inputs.cli-version }}
-        LOQUA_BRANCH: ${{ github.head_ref || github.ref_name }}
+        GENERIC_TRANSLATION_BRANCH: ${{ github.head_ref || github.ref_name }}
       run: |
         set -euo pipefail
-        args=(translate --config "$INPUT_CONFIG" --branch "$LOQUA_BRANCH" --json)
+        args=(translate --config "$INPUT_CONFIG" --branch "$GENERIC_TRANSLATION_BRANCH" --json)
         case "$INPUT_PUBLISH" in
           true) args+=(--publish) ;;
           false) args+=(--no-publish) ;;
@@ -111,15 +111,15 @@ runs:
         extra=($INPUT_ARGS)
         result_file="$(mktemp)"
         if [ -n "$INPUT_CLI_VERSION" ]; then
-          npx --yes "@loqua/cli@${INPUT_CLI_VERSION}" "${args[@]}" "${extra[@]}" > "$result_file"
+          npx --yes "@generic-translation/cli@${INPUT_CLI_VERSION}" "${args[@]}" "${extra[@]}" > "$result_file"
         else
           # Self-contained bundle committed with the action: every dependency is inlined.
           node "$GITHUB_ACTION_PATH/dist/cli.cjs" "${args[@]}" "${extra[@]}" > "$result_file"
         fi
         {
-          echo "result<<LOQUA_EOF"
+          echo "result<<GENERIC_TRANSLATION_EOF"
           cat "$result_file"
-          echo "LOQUA_EOF"
+          echo "GENERIC_TRANSLATION_EOF"
         } >> "$GITHUB_OUTPUT"
 
     - name: Detect changed files
@@ -149,14 +149,14 @@ runs:
       run: |
         set -euo pipefail
         head="${PREFIX}${BASE}"
-        git config user.name "loqua[bot]"
-        git config user.email "loqua-bot@users.noreply.github.com"
+        git config user.name "generic-translation[bot]"
+        git config user.email "generic-translation-bot@users.noreply.github.com"
         git checkout -B "$head"
         git add -A
         git commit -m "$MESSAGE"
         git push --force origin "$head"
 
-        body="$(printf 'Translations generated by \`loqua translate\` in [this workflow run](%s).\n\nReview the changed locale files, then merge to ship them.\n' "$RUN_URL")"
+        body="$(printf 'Translations generated by \`generic-translation translate\` in [this workflow run](%s).\n\nReview the changed locale files, then merge to ship them.\n' "$RUN_URL")"
         number="$(gh pr list --head "$head" --base "$BASE" --state open --json number --jq '.[0].number // empty')"
         if [ -n "$number" ]; then
           gh pr edit "$number" --title "$TITLE" --body "$body" > /dev/null

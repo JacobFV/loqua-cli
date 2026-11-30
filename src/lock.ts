@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { UniqueEntry } from "./extract/types.js";
 
-export const LOCK_FILE = "loqua.lock.json";
+export const LOCK_FILE = "generic-translation.lock.json";
 export const LOCK_VERSION = 1;
 
 export interface LockEntry {

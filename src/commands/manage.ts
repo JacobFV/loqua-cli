@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import type { Command } from "commander";
-import { getLocaleProperties, SUPPORTED_LOCALES } from "@loqua/core";
+import { getLocaleProperties, SUPPORTED_LOCALES } from "@generic-translation/core";
 import { CONFIG_FILE, normalizeConfig, parseLocaleList, writeConfig, type RawConfig } from "../config.js";
 import { api, requireAuth, requireProject, requireSession, resolveContext } from "../context.js";
 import { CliError, EXIT } from "../errors.js";
@@ -42,7 +42,7 @@ export async function configure(opts: Opts<ConfigureFlags>): Promise<void> {
     raw.output = await ask("Output path template?", { default: raw.output ?? ctx.loaded.config.output });
     const projectId = await ask("Project id?", { default: raw.projectId ?? "" });
     if (projectId) raw.projectId = projectId;
-    raw.publish = await confirm("Publish to the CDN after each `loqua translate`?", raw.publish ?? false);
+    raw.publish = await confirm("Publish to the CDN after each `generic-translation translate`?", raw.publish ?? false);
   } else {
     if (opts.projectId) raw.projectId = opts.projectId;
     if (opts.baseUrl) raw.baseUrl = opts.baseUrl;
@@ -92,7 +92,7 @@ export async function keysCreate(opts: Opts<{ name?: string; permissions?: strin
     ui.log();
     ui.log(`  ${c.bold(res.key)}`);
     ui.log();
-    ui.warn("This is the only time the key is shown. Store it as LOQUA_API_KEY (for example in .env.local or your CI secrets).");
+    ui.warn("This is the only time the key is shown. Store it as GENERIC_TRANSLATION_API_KEY (for example in .env.local or your CI secrets).");
   }
   ui.json(res);
 }
@@ -148,7 +148,7 @@ export async function projectsList(opts: Opts<{ org?: string }>): Promise<void> 
     const lists = await Promise.all(orgs.map((org) => api(ctx, `/v1/orgs/${encodeURIComponent(org.id)}/projects`)));
     projects = lists.flatMap((list) => asList<Project>(list, "projects"));
   }
-  if (projects.length === 0) ui.dim("No projects yet. Create one with `loqua projects create <name>`.");
+  if (projects.length === 0) ui.dim("No projects yet. Create one with `generic-translation projects create <name>`.");
   else {
     ui.table(
       projects.map((p) => [p.id === ctx.projectId ? c.green(p.id) : p.id, p.name, p.defaultLocale, (p.locales ?? []).join(","), p.orgId ?? ""]),
@@ -180,7 +180,7 @@ export async function projectsCreate(name: string, opts: Opts<{ org?: string; sa
     writeConfig(ctx.loaded.path, raw);
     ui.success(`Saved projectId to ${ctx.loaded.exists ? ctx.loaded.path : CONFIG_FILE}`);
   } else {
-    ui.dim(`Use it with --project-id ${project.id}, LOQUA_PROJECT_ID, or "projectId" in ${CONFIG_FILE}.`);
+    ui.dim(`Use it with --project-id ${project.id}, GENERIC_TRANSLATION_PROJECT_ID, or "projectId" in ${CONFIG_FILE}.`);
   }
   ui.json(project);
 }
@@ -218,7 +218,7 @@ export async function rawApi(method: string, pathname: string, opts: Opts<{ data
   const ctx = resolveContext(opts);
   const verb = method.toUpperCase();
   if (!/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(verb)) {
-    throw new CliError(`Unknown HTTP method "${method}".`, { exitCode: EXIT.USAGE, hint: "Usage: loqua api <METHOD> <path> [--data <json>]" });
+    throw new CliError(`Unknown HTTP method "${method}".`, { exitCode: EXIT.USAGE, hint: "Usage: generic-translation api <METHOD> <path> [--data <json>]" });
   }
   let body: unknown;
   if (opts.data !== undefined) {
@@ -251,8 +251,8 @@ export function registerManage(program: Command): void {
     .option("--src <globs>", "comma-separated source globs")
     .option("--output <path>", "output path template containing [locale]")
     .option("--dictionary <path>", "dictionary JSON file")
-    .option("--publish", "publish to the CDN after `loqua translate`")
-    .option("--no-publish", "do not publish after `loqua translate`")
+    .option("--publish", "publish to the CDN after `generic-translation translate`")
+    .option("--no-publish", "do not publish after `generic-translation translate`")
     .option("--base-url <url>", "API base URL to store in the config")
     .action(configure);
 
@@ -268,7 +268,7 @@ export function registerManage(program: Command): void {
   const projects = program.command("projects").description("list and create projects");
   common(projects.command("list").alias("ls")).description("list projects you can access").option("--org <id>", "only this organization").action(projectsList);
   common(projects.command("create <name>"), { locales: true })
-    .description("create a project (needs `loqua login`)")
+    .description("create a project (needs `generic-translation login`)")
     .option("--org <id>", "organization id or name (default: your first organization)")
     .option("--save", `write the new project id to ${CONFIG_FILE}`)
     .action(projectsCreate);
@@ -283,6 +283,6 @@ export function registerManage(program: Command): void {
     .description("send an authenticated request to the API and print the response")
     .option("-d, --data <json>", "JSON request body (or @file, or - for stdin)")
     .option("-q, --query <key=value>", "query parameter (repeatable)", (value: string, prev: string[] = []) => [...prev, value])
-    .addHelpText("after", "\nExamples:\n  loqua api GET /v1/me\n  loqua api GET /v1/projects/:projectId/stats\n  loqua api PUT /v1/projects/:projectId/context --data '{\"instructions\":\"Friendly, concise.\"}'")
+    .addHelpText("after", "\nExamples:\n  generic-translation api GET /v1/me\n  generic-translation api GET /v1/projects/:projectId/stats\n  generic-translation api PUT /v1/projects/:projectId/context --data '{\"instructions\":\"Friendly, concise.\"}'")
     .action(rawApi);
 }

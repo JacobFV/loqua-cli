@@ -9,7 +9,7 @@ const dir = path.join(__dirname, "fixtures", "node");
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
 const summary = (r: ReturnType<typeof extractFromSource>) => r.entries.map((e) => [e.kind, e.source, e.context ?? null, e.id ?? null]);
 
-describe("@loqua/node extraction", () => {
+describe("@generic-translation/node extraction", () => {
   it("extracts msg() descriptors with context and id", () => {
     const r = extractFromSource(read("messages.ts"), "messages.ts");
     expect(r.diagnostics).toEqual([]);
@@ -21,7 +21,7 @@ describe("@loqua/node extraction", () => {
     expect(r.entries[1]!.hash).toBe(specHash("Your invoice for {month}", "email subject"));
   });
 
-  it("extracts getLoqua() t, t.resolve, req.t, destructured req t, withRequestLocale and Hono c.get('t')", () => {
+  it("extracts getGenericTranslation() t, t.resolve, req.t, destructured req t, withRequestLocale and Hono c.get('t')", () => {
     const r = extractFromSource(read("server.ts"), "server.ts");
     expect(r.diagnostics).toEqual([]);
     expect(r.entries.map((e) => e.source)).toEqual([
@@ -54,19 +54,19 @@ describe("@loqua/node extraction", () => {
     ]);
   });
 
-  it("does not treat req.t as Loqua in files that never import @loqua/node", () => {
-    const r = extractFromSource(`import { useLoqua } from "@loqua/react";\nexport const f = (req) => req.t("not ours");\n`, "a.ts");
+  it("does not treat req.t as Generic Translation in files that never import @generic-translation/node", () => {
+    const r = extractFromSource(`import { useGenericTranslation } from "@generic-translation/react";\nexport const f = (req) => req.t("not ours");\n`, "a.ts");
     expect(r.entries).toEqual([]);
   });
 
   it("still reports dynamic msg() arguments and contexts", () => {
-    const r = extractFromSource(`import { msg } from "@loqua/node";\nexport const a = msg(text);\nexport const b = msg("Hi", { context: ctx });\n`, "a.ts");
+    const r = extractFromSource(`import { msg } from "@generic-translation/node";\nexport const a = msg(text);\nexport const b = msg("Hi", { context: ctx });\n`, "a.ts");
     expect(r.entries).toEqual([]);
     expect(r.diagnostics.map((d) => d.code)).toEqual(["dynamic_t_argument", "dynamic_context"]);
   });
 
   it("a local t(variable) that is not a descriptor is still an error in React code", () => {
-    const r = extractFromSource(`import { useLoqua } from "@loqua/react";\nexport function C({ k }) { const t = useLoqua(); return t(k); }\n`, "c.tsx");
+    const r = extractFromSource(`import { useGenericTranslation } from "@generic-translation/react";\nexport function C({ k }) { const t = useGenericTranslation(); return t(k); }\n`, "c.tsx");
     expect(r.diagnostics.map((d) => d.code)).toEqual(["dynamic_t_argument"]);
   });
 
@@ -79,12 +79,12 @@ describe("@loqua/node extraction", () => {
 });
 
 describe("React re-exporting packages", () => {
-  it.each(["@loqua/react-native", "@loqua/tanstack-start", "@loqua/tanstack-start/server"])("treats %s exactly like @loqua/react", (mod) => {
-    const code = `import { T, Var, useLoqua } from "${mod}";\nexport function C({ name }) {\n  const t = useLoqua();\n  return <T context="x">Hi <b><Var name="name">{name}</Var></b> {t("Save")}</T>;\n}\n`;
+  it.each(["@generic-translation/react-native", "@generic-translation/tanstack-start", "@generic-translation/tanstack-start/server"])("treats %s exactly like @generic-translation/react", (mod) => {
+    const code = `import { T, Var, useGenericTranslation } from "${mod}";\nexport function C({ name }) {\n  const t = useGenericTranslation();\n  return <T context="x">Hi <b><Var name="name">{name}</Var></b> {t("Save")}</T>;\n}\n`;
     const r = extractFromSource(code.replace(` {t("Save")}`, ""), "c.tsx");
     expect(r.diagnostics).toEqual([]);
     expect(r.entries.map((e) => e.source)).toEqual(["Hi <0>{name}</0>"]);
-    const r2 = extractFromSource(`import { useLoqua } from "${mod}";\nexport function C() { const t = useLoqua(); return t("Save"); }\n`, "c.ts");
+    const r2 = extractFromSource(`import { useGenericTranslation } from "${mod}";\nexport function C() { const t = useGenericTranslation(); return t("Save"); }\n`, "c.ts");
     expect(r2.entries.map((e) => e.source)).toEqual(["Save"]);
   });
 });

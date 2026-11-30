@@ -9,6 +9,6 @@ export default defineConfig({
   splitting: true,
   sourcemap: false,
   dts: false,
-  // @loqua/core is linked during development; bundle it so the published CLI is self-contained.
-  noExternal: ["@loqua/core"],
+  // @generic-translation/core is linked during development; bundle it so the published CLI is self-contained.
+  noExternal: ["@generic-translation/core"],
 });

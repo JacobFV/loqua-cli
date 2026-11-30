@@ -91,6 +91,6 @@ export function ensureGitignored(dir: string, entry: string): boolean {
   }
   if (patterns.some((p) => covering.has(p))) return false;
   const prefix = text.length > 0 && !text.endsWith("\n") ? "\n" : "";
-  fs.writeFileSync(file, `${text}${prefix}${text ? "\n" : ""}# Loqua credentials\n${entry}\n`);
+  fs.writeFileSync(file, `${text}${prefix}${text ? "\n" : ""}# Generic Translation credentials\n${entry}\n`);
   return true;
 }

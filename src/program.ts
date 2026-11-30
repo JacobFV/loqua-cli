@@ -11,8 +11,8 @@ import { VERSION } from "./version.js";
 export function buildProgram(): Command {
   const program = new Command();
   program
-    .name("loqua")
-    .description("Extract, translate, and ship your app's strings with Loqua.")
+    .name("generic-translation")
+    .description("Extract, translate, and ship your app's strings with Generic Translation.")
     .version(VERSION, "-v, --version")
     .option("--no-color", "disable colored output")
     .option("--quiet", "only print errors")
@@ -22,14 +22,14 @@ export function buildProgram(): Command {
     .addHelpText(
       "after",
       `
-Auth is resolved in this order: --api-key, LOQUA_API_KEY (shell, .env.local, .env), \`loqua login\` session.
+Auth is resolved in this order: --api-key, GENERIC_TRANSLATION_API_KEY (shell, .env.local, .env), \`generic-translation login\` session.
 
 Typical use:
-  $ loqua init                 set up loqua.config.json and credentials
-  $ loqua translate            extract + translate + write public/_loqua/<locale>.json
-  $ loqua validate             lint messages in CI
+  $ generic-translation init                 set up generic-translation.config.json and credentials
+  $ generic-translation translate            extract + translate + write public/_generic-translation/<locale>.json
+  $ generic-translation validate             lint messages in CI
 
-Docs: https://loqua-web.jacobfv123.workers.dev`,
+Docs: https://generic-translation.pages.dev`,
     );
 
   program.hook("preAction", (_root, action) => {

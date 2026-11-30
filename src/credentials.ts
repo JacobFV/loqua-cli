@@ -11,9 +11,9 @@ export interface StoredCredentials {
 }
 
 export function configDir(env: Record<string, string | undefined> = process.env): string {
-  if (env.LOQUA_CONFIG_DIR) return env.LOQUA_CONFIG_DIR;
+  if (env.GENERIC_TRANSLATION_CONFIG_DIR) return env.GENERIC_TRANSLATION_CONFIG_DIR;
   const base = env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
-  return path.join(base, "loqua");
+  return path.join(base, "generic-translation");
 }
 
 export function credentialsPath(env: Record<string, string | undefined> = process.env): string {

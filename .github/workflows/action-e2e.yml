@@ -1,7 +1,7 @@
 name: Action e2e
 
 # Runs ./action (the bundled CLI in action/dist/cli.cjs) against the fixture app with the live
-# Loqua API, then checks the written locale files and the pull request flow.
+# Generic Translation API, then checks the written locale files and the pull request flow.
 on:
   workflow_dispatch:
   push:
@@ -31,25 +31,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Run the Loqua action
-        id: loqua
+      - name: Run the Generic Translation action
+        id: genericTranslation
         uses: ./action
         with:
-          api-key: ${{ secrets.LOQUA_API_KEY }}
-          project-id: ${{ vars.LOQUA_PROJECT_ID }}
-          config: test-fixtures/action-app/loqua.config.json
+          api-key: ${{ secrets.GENERIC_TRANSLATION_API_KEY }}
+          project-id: ${{ vars.GENERIC_TRANSLATION_PROJECT_ID }}
+          config: test-fixtures/action-app/generic-translation.config.json
           create-pr: "false"
           args: --timeout 900
 
       - name: Check the written locale files
         env:
-          LOQUA_CHANGED: ${{ steps.loqua.outputs.changed }}
-          LOQUA_RESULT: ${{ steps.loqua.outputs.result }}
+          GENERIC_TRANSLATION_CHANGED: ${{ steps.genericTranslation.outputs.changed }}
+          GENERIC_TRANSLATION_RESULT: ${{ steps.genericTranslation.outputs.result }}
         run: node .github/scripts/assert-action-output.mjs "$APP"
 
       - name: pr-url must be empty without create-pr
         env:
-          PR_URL: ${{ steps.loqua.outputs.pr-url }}
+          PR_URL: ${{ steps.genericTranslation.outputs.pr-url }}
         run: test -z "$PR_URL"
 
   pull-request:
@@ -60,31 +60,31 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Run the Loqua action
-        id: loqua
+      - name: Run the Generic Translation action
+        id: genericTranslation
         uses: ./action
         with:
-          api-key: ${{ secrets.LOQUA_API_KEY }}
-          project-id: ${{ vars.LOQUA_PROJECT_ID }}
-          config: test-fixtures/action-app/loqua.config.json
+          api-key: ${{ secrets.GENERIC_TRANSLATION_API_KEY }}
+          project-id: ${{ vars.GENERIC_TRANSLATION_PROJECT_ID }}
+          config: test-fixtures/action-app/generic-translation.config.json
           create-pr: "true"
-          branch-prefix: loqua/e2e-${{ github.run_id }}-${{ github.run_attempt }}-
-          pr-title: "test(e2e): Loqua action output for run ${{ github.run_id }} (closed automatically)"
-          commit-message: "test(e2e): Loqua action output"
+          branch-prefix: generic-translation/e2e-${{ github.run_id }}-${{ github.run_attempt }}-
+          pr-title: "test(e2e): Generic Translation action output for run ${{ github.run_id }} (closed automatically)"
+          commit-message: "test(e2e): Generic Translation action output"
           args: --timeout 900
 
       - name: Check the pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_URL: ${{ steps.loqua.outputs.pr-url }}
-          PR_NUMBER: ${{ steps.loqua.outputs.pr-number }}
+          PR_URL: ${{ steps.genericTranslation.outputs.pr-url }}
+          PR_NUMBER: ${{ steps.genericTranslation.outputs.pr-number }}
         run: |
           set -euo pipefail
           if [ -z "$PR_URL" ]; then echo "::error::pr-url output is empty"; exit 1; fi
           echo "Pull request: $PR_URL (#$PR_NUMBER)"
           files="$(gh pr view "$PR_URL" --json files --jq '.files[].path')"
           echo "$files"
-          for f in "$APP/public/_loqua/es.json" "$APP/public/_loqua/ja.json" "$APP/locales/es/common.json" "$APP/locales/ja/common.json"; do
+          for f in "$APP/public/_generic-translation/es.json" "$APP/public/_generic-translation/ja.json" "$APP/locales/es/common.json" "$APP/locales/ja/common.json"; do
             grep -qxF "$f" <<<"$files" || { echo "::error::$f is not in the pull request"; exit 1; }
           done
           state="$(gh pr view "$PR_URL" --json state --jq .state)"
@@ -97,8 +97,8 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_URL: ${{ steps.loqua.outputs.pr-url }}
-          BRANCH: loqua/e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.ref_name }}
+          PR_URL: ${{ steps.genericTranslation.outputs.pr-url }}
+          BRANCH: generic-translation/e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.ref_name }}
         run: |
           set -uo pipefail
           if [ -n "$PR_URL" ]; then

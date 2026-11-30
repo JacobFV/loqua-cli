@@ -1,5 +1,5 @@
 import React, { Fragment } from "react";
-import { T, Var, Num, Currency, DateTime, Plural, Branch } from "@loqua/react";
+import { T, Var, Num, Currency, DateTime, Plural, Branch } from "@generic-translation/react";
 
 const name: string = "Ada";
 const count: number = 3;

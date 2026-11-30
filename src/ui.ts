@@ -92,7 +92,7 @@ export const ui = {
   heading(line: string): void {
     human(c.bold(line));
   },
-  /** Raw data on stdout regardless of mode (e.g. `loqua api`). */
+  /** Raw data on stdout regardless of mode (e.g. `generic-translation api`). */
   raw(text: string): void {
     state.out(text.endsWith("\n") ? text : text + "\n");
   },

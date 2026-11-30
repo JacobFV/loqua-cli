@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useLoqua } from "@loqua/vue";
+import { useGenericTranslation } from "@generic-translation/vue";
 
 const props = defineProps<{ name: string; count: number }>();
-const tr = useLoqua();
+const tr = useGenericTranslation();
 const title = computed(() => tr("Welcome, {name}!", { name: props.name }));
 const saved = tr("Saved", { $context: "toast" });
 </script>

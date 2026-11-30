@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Command } from "commander";
-import { messagesCompatible, validateMessage } from "@loqua/core";
+import { messagesCompatible, validateMessage } from "@generic-translation/core";
 import { resolveContext, type Context } from "../context.js";
 import { CliError, EXIT } from "../errors.js";
 import { formatDiagnostic, type Diagnostic, type UniqueEntry } from "../extract/index.js";
@@ -120,7 +120,7 @@ export async function validate(opts: Opts<{ strict?: boolean }>): Promise<void> 
   const { errors, warnings } = printDiagnostics(diagnostics);
 
   for (const cov of locales.coverage) {
-    if (!cov.exists) ui.dim(`${cov.locale}: ${cov.file} does not exist yet (run \`loqua translate\`)`);
+    if (!cov.exists) ui.dim(`${cov.locale}: ${cov.file} does not exist yet (run \`generic-translation translate\`)`);
     else if (cov.missing > 0) ui.warn(`${cov.locale}: ${plural(cov.missing, "message")} not translated in ${cov.file}`);
     else ui.dim(`${cov.locale}: ${cov.translated}/${result.unique.length} translated`);
   }

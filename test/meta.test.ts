@@ -24,15 +24,15 @@ describe("package metadata", () => {
     expect((await cli(["frobnicate"])).code).toBe(2);
   });
 
-  const bin = path.join(__dirname, "..", pkg.bin.loqua!);
+  const bin = path.join(__dirname, "..", pkg.bin["generic-translation"]!);
   it.skipIf(!fs.existsSync(bin))("the built binary runs standalone (core is bundled)", () => {
     const out = execFileSync(process.execPath, [bin, "--help"], { encoding: "utf8" });
-    expect(out).toContain("Usage: loqua");
+    expect(out).toContain("Usage: generic-translation");
     for (const cmd of ["init", "login", "logout", "whoami", "extract|generate", "validate", "translate", "upload", "status", "download", "publish", "configure", "keys", "projects", "locales", "api"]) {
       expect(out).toContain(cmd);
     }
     const bundle = fs.readdirSync(path.dirname(bin)).map((f) => fs.readFileSync(path.join(path.dirname(bin), f), "utf8")).join("\n");
-    expect(bundle).not.toMatch(/from ["']@loqua\/core["']/);
+    expect(bundle).not.toMatch(/from ["']@generic-translation\/core["']/);
   });
 });
 
@@ -44,10 +44,10 @@ describe("GitHub Action", () => {
     expect(text).toContain("translate --config");
     expect(text).toContain("gh pr create");
   });
-  it("runs the bundled CLI by default and npx @loqua/cli only when cli-version is set", () => {
+  it("runs the bundled CLI by default and npx @generic-translation/cli only when cli-version is set", () => {
     expect(text).toContain(`node "$GITHUB_ACTION_PATH/dist/cli.cjs"`);
-    expect(text).toContain(`npx --yes "@loqua/cli@\${INPUT_CLI_VERSION}"`);
-    expect(text).not.toMatch(/npx[^\n]*\bloqua@/);
+    expect(text).toContain(`npx --yes "@generic-translation/cli@\${INPUT_CLI_VERSION}"`);
+    expect(text).not.toMatch(/npx[^\n]*\bgeneric-translation@/);
     expect(text).toMatch(/^ {2}cli-version:\n(?:.*\n){2} {4}default: ""$/m);
   });
   it("never interpolates inputs directly into shell scripts", () => {
@@ -87,7 +87,7 @@ describe("dictionary extraction", () => {
 
   it("warns about d() ids missing from the dictionary", () => {
     const r = extractFromSource(
-      `import { useDictionary } from "@loqua/react";\nexport function N() {\n  const d = useDictionary();\n  return [d("nav.home"), d("nav.missing"), d(dynamicId)];\n}`,
+      `import { useDictionary } from "@generic-translation/react";\nexport function N() {\n  const d = useDictionary();\n  return [d("nav.home"), d("nav.missing"), d(dynamicId)];\n}`,
       "n.tsx",
       { dictionaryIds: new Set(["nav.home"]) },
     );

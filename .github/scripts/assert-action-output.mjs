@@ -1,10 +1,10 @@
-// Checks what the Loqua action wrote for test-fixtures/action-app (used by action-e2e.yml).
+// Checks what the Generic Translation action wrote for test-fixtures/action-app (used by action-e2e.yml).
 // Usage: node .github/scripts/assert-action-output.mjs <app-dir>
 import fs from "node:fs";
 import path from "node:path";
 
 const app = path.resolve(process.argv[2] ?? "test-fixtures/action-app");
-const config = JSON.parse(fs.readFileSync(path.join(app, "loqua.config.json"), "utf8"));
+const config = JSON.parse(fs.readFileSync(path.join(app, "generic-translation.config.json"), "utf8"));
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
@@ -83,13 +83,13 @@ for (const group of Object.values(config.files ?? {})) {
   }
 }
 
-if (process.env.LOQUA_CHANGED !== undefined && process.env.LOQUA_CHANGED !== "true") fail(`the action's "changed" output is ${JSON.stringify(process.env.LOQUA_CHANGED)}, expected "true"`);
-if (process.env.LOQUA_RESULT !== undefined) {
+if (process.env.GENERIC_TRANSLATION_CHANGED !== undefined && process.env.GENERIC_TRANSLATION_CHANGED !== "true") fail(`the action's "changed" output is ${JSON.stringify(process.env.GENERIC_TRANSLATION_CHANGED)}, expected "true"`);
+if (process.env.GENERIC_TRANSLATION_RESULT !== undefined) {
   try {
-    const result = JSON.parse(process.env.LOQUA_RESULT);
+    const result = JSON.parse(process.env.GENERIC_TRANSLATION_RESULT);
     console.log(`result output: ${JSON.stringify(result).slice(0, 300)}`);
   } catch {
-    fail(`the action's "result" output is not JSON: ${process.env.LOQUA_RESULT.slice(0, 200)}`);
+    fail(`the action's "result" output is not JSON: ${process.env.GENERIC_TRANSLATION_RESULT.slice(0, 200)}`);
   }
 }
 

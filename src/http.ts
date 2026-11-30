@@ -10,7 +10,7 @@ export interface RequestOptions {
   raw?: boolean;
 }
 
-export const USER_AGENT = "loqua-cli";
+export const USER_AGENT = "generic-translation-cli";
 
 export function buildUrl(baseUrl: string, pathname: string, query?: RequestOptions["query"]): string {
   const url = new URL(baseUrl.replace(/\/+$/, "") + (pathname.startsWith("/") ? pathname : `/${pathname}`));
@@ -20,7 +20,7 @@ export function buildUrl(baseUrl: string, pathname: string, query?: RequestOptio
   return url.toString();
 }
 
-/** Authenticated JSON request against the Loqua API. Throws ApiError on non-2xx. */
+/** Authenticated JSON request against the Generic Translation API. Throws ApiError on non-2xx. */
 export async function apiRequest<T = unknown>(pathname: string, opts: RequestOptions): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json", "user-agent": USER_AGENT };
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;

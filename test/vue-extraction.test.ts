@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { hashSourceSync } from "@loqua/core";
+import { hashSourceSync } from "@generic-translation/core";
 import { extractFromVue } from "../src/extract/vue.js";
 import { extractProject } from "../src/extract/index.js";
 import { specHash } from "./helpers/harness.js";
@@ -42,7 +42,7 @@ describe("Vue SFC: script and template t()", () => {
     expect(r.diagnostics.map((d) => [d.code, d.line])).toEqual([["dynamic_t_argument", 3]]);
   });
 
-  it("ignores components that do not use Loqua", () => {
+  it("ignores components that do not use Generic Translation", () => {
     expect(extractFromVue(read("Plain.vue"), "Plain.vue")).toEqual({ entries: [], diagnostics: [] });
   });
 
@@ -52,7 +52,7 @@ describe("Vue SFC: script and template t()", () => {
   });
 });
 
-describe("Vue SFC: <T> serialization (examples from the @loqua/vue README)", () => {
+describe("Vue SFC: <T> serialization (examples from the @generic-translation/vue README)", () => {
   const examples: [template: string, message: string, context?: string][] = [
     ["<T>Hello, world!</T>", "Hello, world!"],
     ["<T>\n  Hello <b>world</b>!\n</T>", "Hello <0>world</0>!"],
@@ -91,8 +91,8 @@ describe("Vue SFC: <T> serialization (examples from the @loqua/vue README)", () 
     expect(r.entries[0]!.hash).toBe(hashSourceSync({ source: message, context }));
   });
 
-  it("follows renamed imports from @loqua/vue", () => {
-    const code = sfc(`<Trans>Hi <V name="who" :value="x" /></Trans>`, `<script setup>\nimport { T as Trans, Var as V } from "@loqua/vue";\n</script>`);
+  it("follows renamed imports from @generic-translation/vue", () => {
+    const code = sfc(`<Trans>Hi <V name="who" :value="x" /></Trans>`, `<script setup>\nimport { T as Trans, Var as V } from "@generic-translation/vue";\n</script>`);
     expect(extractFromVue(code, "C.vue").entries.map((e) => e.source)).toEqual(["Hi {who}"]);
   });
 
@@ -124,7 +124,7 @@ describe("Vue SFC: <T> serialization (examples from the @loqua/vue README)", () 
   });
 
   it("extracts t() inside <T> attributes and Var content, and keeps line/column of <T>", () => {
-    const code = sfc(`  <p>\n    <T>Hi <a :title="t('Link title')">x</a> <Var>{{ t('Inner') }}</Var></T>\n  </p>`, `<script setup>\nimport { useLoqua } from "@loqua/vue";\nconst t = useLoqua();\n</script>`);
+    const code = sfc(`  <p>\n    <T>Hi <a :title="t('Link title')">x</a> <Var>{{ t('Inner') }}</Var></T>\n  </p>`, `<script setup>\nimport { useGenericTranslation } from "@generic-translation/vue";\nconst t = useGenericTranslation();\n</script>`);
     const r = extractFromVue(code, "C.vue");
     expect(r.diagnostics).toEqual([]);
     const t = r.entries.find((e) => e.kind === "jsx")!;
@@ -137,16 +137,16 @@ describe("Vue SFC: <T> serialization (examples from the @loqua/vue README)", () 
     const result = await extractProject(dir, { src: ["**/*.vue"] });
     expect(result.filesScanned).toBe(4);
     expect(result.filesWithMessages).toBe(3);
-    expect(result.unique.map((u) => u.source)).toContain("Welcome to <0>Loqua</0>, {name}!");
+    expect(result.unique.map((u) => u.source)).toContain("Welcome to <0>Generic Translation</0>, {name}!");
   });
 });
 
-/** The @loqua/vue package's normative fixtures, when the sibling package is checked out. */
+/** The @generic-translation/vue package's normative fixtures, when the sibling package is checked out. */
 const vueFixtures = path.resolve(__dirname, "../../vue/test/fixtures");
 const serialization = path.join(vueFixtures, "serialization.json");
 const serializationErrors = path.join(vueFixtures, "serialization-errors.json");
 
-describe.skipIf(!fs.existsSync(serialization))("parity with @loqua/vue serialization fixtures", () => {
+describe.skipIf(!fs.existsSync(serialization))("parity with @generic-translation/vue serialization fixtures", () => {
   const cases = fs.existsSync(serialization)
     ? (JSON.parse(fs.readFileSync(serialization, "utf8")) as { template: string; message: string; hash: string; context?: string }[])
     : [];
@@ -160,7 +160,7 @@ describe.skipIf(!fs.existsSync(serialization))("parity with @loqua/vue serializa
   });
 });
 
-describe.skipIf(!fs.existsSync(serializationErrors))("@loqua/vue serialization error fixtures", () => {
+describe.skipIf(!fs.existsSync(serializationErrors))("@generic-translation/vue serialization error fixtures", () => {
   const cases = fs.existsSync(serializationErrors) ? (JSON.parse(fs.readFileSync(serializationErrors, "utf8")) as { template: string; reason: string }[]) : [];
   it.each(cases.map((c, i) => [i, c.template, c.reason] as const))("#%i %j (%s)", (_i, template) => {
     const { r } = one(template);

@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { isValidLocale, standardizeLocale, DEFAULT_SOURCE_LOCALE } from "@loqua/core";
+import { isValidLocale, standardizeLocale, DEFAULT_SOURCE_LOCALE } from "@generic-translation/core";
 import { CliError, EXIT } from "./errors.js";
 
-export const CONFIG_FILE = "loqua.config.json";
-export const DEFAULT_OUTPUT = "public/_loqua/[locale].json";
+export const CONFIG_FILE = "generic-translation.config.json";
+export const DEFAULT_OUTPUT = "public/_generic-translation/[locale].json";
 export const DEFAULT_SRC = ["src/**/*.{ts,tsx,js,jsx}", "app/**/*.{ts,tsx,js,jsx}"];
 
 export const FILE_FORMATS = [
@@ -31,7 +31,7 @@ export interface FileGroupConfig {
   exclude?: string[];
 }
 
-/** `loqua.config.json` exactly as written on disk (all fields optional). */
+/** `generic-translation.config.json` exactly as written on disk (all fields optional). */
 export interface RawConfig {
   $schema?: string;
   projectId?: string;
@@ -46,7 +46,7 @@ export interface RawConfig {
 }
 
 /** Config with defaults applied and values normalized. */
-export interface LoquaConfig {
+export interface GenericTranslationConfig {
   projectId?: string;
   baseUrl?: string;
   defaultLocale: string;
@@ -59,7 +59,7 @@ export interface LoquaConfig {
 }
 
 export interface LoadedConfig {
-  config: LoquaConfig;
+  config: GenericTranslationConfig;
   raw: RawConfig;
   /** Absolute path of the config file (may not exist when `exists` is false). */
   path: string;
@@ -74,7 +74,7 @@ export class ConfigError extends CliError {
     super(`Invalid ${path.basename(file)}:\n${problems.map((p) => `  - ${p}`).join("\n")}`, {
       exitCode: EXIT.USAGE,
       code: "invalid_config",
-      hint: "Fix the fields above, or run `loqua configure` to rewrite them.",
+      hint: "Fix the fields above, or run `generic-translation configure` to rewrite them.",
     });
     this.problems = problems;
   }
@@ -100,7 +100,7 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 /** Validate a raw config object. Returns the normalized config or throws ConfigError listing every problem. */
-export function normalizeConfig(input: unknown, file = CONFIG_FILE): LoquaConfig {
+export function normalizeConfig(input: unknown, file = CONFIG_FILE): GenericTranslationConfig {
   const problems: string[] = [];
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     throw new ConfigError(file, ["the file must contain a JSON object"]);
@@ -212,7 +212,7 @@ export function normalizeConfig(input: unknown, file = CONFIG_FILE): LoquaConfig
   return { projectId, baseUrl, defaultLocale, locales, src, dictionary, output, publish, files };
 }
 
-/** Walk up from `cwd` looking for loqua.config.json. */
+/** Walk up from `cwd` looking for generic-translation.config.json. */
 export function findConfig(cwd: string): string | undefined {
   let dir = path.resolve(cwd);
   for (;;) {
@@ -226,7 +226,7 @@ export function findConfig(cwd: string): string | undefined {
 
 /**
  * Load the config. With an explicit path the file must exist; otherwise the nearest
- * loqua.config.json is used and, when none exists, defaults rooted at `cwd`.
+ * generic-translation.config.json is used and, when none exists, defaults rooted at `cwd`.
  */
 export function loadConfig(opts: { cwd: string; configPath?: string; required?: boolean }): LoadedConfig {
   const cwd = path.resolve(opts.cwd);
@@ -244,7 +244,7 @@ export function loadConfig(opts: { cwd: string; configPath?: string; required?: 
       throw new CliError(`No ${CONFIG_FILE} found in ${cwd} or any parent directory.`, {
         exitCode: EXIT.USAGE,
         code: "config_not_found",
-        hint: "Run `loqua init` to create one.",
+        hint: "Run `generic-translation init` to create one.",
       });
     }
     return { config: normalizeConfig({}), raw: {}, path: path.join(cwd, CONFIG_FILE), root: cwd, exists: false };
@@ -277,7 +277,7 @@ export function parseLocaleList(value: string | string[] | undefined): string[] 
     if (!std) {
       throw new CliError(`"${part}" is not a valid locale code.`, {
         exitCode: EXIT.USAGE,
-        hint: "Use BCP 47 codes such as es, fr-CA or zh-Hans. Run `loqua locales` to browse supported locales.",
+        hint: "Use BCP 47 codes such as es, fr-CA or zh-Hans. Run `generic-translation locales` to browse supported locales.",
       });
     }
     if (!out.includes(std)) out.push(std);

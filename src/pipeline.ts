@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { Job, Loqua } from "@loqua/core";
+import type { Job, GenericTranslation } from "@generic-translation/core";
 import type { FileFormat } from "./config.js";
 import type { Context } from "./context.js";
 import { CliError, EXIT } from "./errors.js";
@@ -107,7 +107,7 @@ export interface SubmitResult {
 
 /** POST entries in chunks of <= 2000. */
 export async function submitEntries(
-  client: Loqua,
+  client: GenericTranslation,
   entries: UniqueEntry[],
   opts: { locales: string[]; sourceLocale: string; branch?: string; force?: boolean },
 ): Promise<SubmitResult> {
@@ -134,7 +134,7 @@ export async function submitEntries(
 }
 
 /** Wait for jobs with one combined progress bar. Returns the final job records. */
-export async function waitForJobs(client: Loqua, jobIds: string[], opts: { timeoutMs: number; label?: string; intervalMs?: number }): Promise<Job[]> {
+export async function waitForJobs(client: GenericTranslation, jobIds: string[], opts: { timeoutMs: number; label?: string; intervalMs?: number }): Promise<Job[]> {
   if (jobIds.length === 0) return [];
   const bar = progress(opts.label ?? "Translating");
   const latest = new Map<string, Job>();
@@ -170,7 +170,7 @@ export async function waitForJobs(client: Loqua, jobIds: string[], opts: { timeo
 }
 
 export function pollInterval(): number {
-  const fromEnv = Number(process.env.LOQUA_POLL_INTERVAL_MS);
+  const fromEnv = Number(process.env.GENERIC_TRANSLATION_POLL_INTERVAL_MS);
   return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 1500;
 }
 
@@ -210,7 +210,7 @@ export interface DownloadResult {
   maps: Record<string, Record<string, string>>;
 }
 
-export async function downloadTranslations(client: Loqua, locales: string[], branch?: string): Promise<DownloadResult> {
+export async function downloadTranslations(client: GenericTranslation, locales: string[], branch?: string): Promise<DownloadResult> {
   const maps: Record<string, Record<string, string>> = {};
   await Promise.all(
     locales.map(async (locale) => {
@@ -266,7 +266,7 @@ export interface TranslateEntriesResult {
  */
 export async function translateEntries(
   ctx: Context,
-  client: Loqua,
+  client: GenericTranslation,
   unique: UniqueEntry[],
   lock: Lock,
   opts: { locales: string[]; branch?: string; force?: boolean; timeoutMs: number; ignoreErrors?: boolean },
@@ -361,7 +361,7 @@ function targetsExist(ctx: Context, file: PlannedFile, locales: string[]): boole
 /** Upload changed source files. Unchanged files (per the lock) with all outputs present are skipped. */
 export async function uploadFiles(
   ctx: Context,
-  client: Loqua,
+  client: GenericTranslation,
   planned: PlannedFile[],
   lock: Lock,
   opts: { locales: string[]; force?: boolean },
@@ -402,7 +402,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 /** Download every pending locale of every file, polling while the API reports `pending`. */
 export async function downloadFiles(
   ctx: Context,
-  client: Loqua,
+  client: GenericTranslation,
   planned: PlannedFile[],
   results: FileResult[],
   lock: Lock,

@@ -1,11 +1,11 @@
 import express from "express";
 import { Hono } from "hono";
-import * as Loqua from "@loqua/node";
-import { getLoqua, getDictionary, loquaExpress, loquaHono, tx, withRequestLocale, type LoquaHonoVariables } from "@loqua/node";
+import * as GenericTranslation from "@generic-translation/node";
+import { getGenericTranslation, getDictionary, genericTranslationExpress, genericTranslationHono, tx, withRequestLocale, type GenericTranslationHonoVariables } from "@generic-translation/node";
 import { WELCOME, SUBJECT, CTA } from "./messages";
 
 const app = express();
-app.use(loquaExpress());
+app.use(genericTranslationExpress());
 
 app.get("/", (req, res) => {
   res.send(req.t("Hello {name}, you have {count, plural, one {# message} other {# messages}}.", { name: "Ada", count: 3 }));
@@ -17,7 +17,7 @@ app.get("/cart", (req, res) => {
 });
 
 export async function invoiceEmail(month: string) {
-  const t = await getLoqua();
+  const t = await getGenericTranslation();
   const d = await getDictionary();
   return {
     subject: t(SUBJECT, { month }),
@@ -30,13 +30,13 @@ export async function invoiceEmail(month: string) {
 }
 
 export async function spanish() {
-  const t = await Loqua.getLoqua("es");
+  const t = await GenericTranslation.getGenericTranslation("es");
   return t("Fresh bread daily");
 }
 
 export const handler = (req: unknown) =>
   withRequestLocale(req, (t, locale) => `${t("Served in {locale}", { locale })}`);
 
-const hono = new Hono<{ Variables: LoquaHonoVariables }>();
-hono.use(loquaHono());
+const hono = new Hono<{ Variables: GenericTranslationHonoVariables }>();
+hono.use(genericTranslationHono());
 hono.get("/", (c) => c.text(c.get("t")("Hello from Hono!")));

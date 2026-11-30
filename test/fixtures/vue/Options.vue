@@ -4,11 +4,11 @@
 </template>
 
 <script>
-import { useLoqua } from "@loqua/vue";
+import { useGenericTranslation } from "@generic-translation/vue";
 
 export default {
   setup() {
-    const t = useLoqua();
+    const t = useGenericTranslation();
     return { t, msg: t("From setup()") };
   },
 };

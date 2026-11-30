@@ -1,6 +1,6 @@
 // Fastify-style handler module; the type import is enough to enable request.t extraction.
-/** @typedef {import("@loqua/node").LoquaRequestExtensions} Ext */
-const { msg } = require("@loqua/node");
+/** @typedef {import("@generic-translation/node").GenericTranslationRequestExtensions} Ext */
+const { msg } = require("@generic-translation/node");
 
 const BYE = msg("Goodbye!");
 

@@ -42,8 +42,8 @@ export interface MockOptions {
   translate?: (source: string, locale: string) => string;
 }
 
-/** An in-memory implementation of the Loqua HTTP API routes the CLI uses (per SPEC.md). */
-export class MockLoqua {
+/** An in-memory implementation of the Generic Translation HTTP API routes the CLI uses (per SPEC.md). */
+export class MockGenericTranslation {
   server!: http.Server;
   url = "";
   requests: RecordedRequest[] = [];
@@ -81,7 +81,7 @@ export class MockLoqua {
     this.orgs.set(orgId, { id: orgId, name: "Dev's org", owner: userId });
     const project = this.createProject(orgId, { name: "Demo", defaultLocale: opts.defaultLocale ?? "en", locales: opts.locales ?? ["es", "fr"] });
     const key = this.createKey(project.id, "seed");
-    const session = `lq-sess-${this.id("s")}`;
+    const session = `gt-sess-${this.id("s")}`;
     this.sessions.set(session, userId);
     return { userId, orgId, projectId: project.id as string, apiKey: key.key, session };
   }
@@ -105,7 +105,7 @@ export class MockLoqua {
   }
 
   createKey(projectId: string, name: string, permissions: string[] = ["project:read", "translations:enqueue", "translations:write", "files:read", "files:write"]) {
-    const record = { id: this.id("key"), projectId, name, permissions, key: `lq-api-${this.id("k")}${"x".repeat(16)}`, createdAt: new Date().toISOString() };
+    const record = { id: this.id("key"), projectId, name, permissions, key: `gt-api-${this.id("k")}${"x".repeat(16)}`, createdAt: new Date().toISOString() };
     this.keys.set(record.id, record);
     return record;
   }
@@ -188,7 +188,7 @@ export class MockLoqua {
     const send = (status: number, payload: unknown) => this.send(res, status, payload);
     const fail = (status: number, code: string, error: string) => send(status, { error, code });
 
-    if (method === "GET" && path === "/") return send(200, { name: "loqua-api", version: "mock", docs: "" });
+    if (method === "GET" && path === "/") return send(200, { name: "generic-translation-api", version: "mock", docs: "" });
 
     // ---- auth (no token needed)
     if (method === "POST" && path === "/v1/auth/signup") {
@@ -198,14 +198,14 @@ export class MockLoqua {
       this.users.set(user.email, user);
       const org = { id: this.id("org"), name: `${user.name || user.email}'s org`, owner: user.id };
       this.orgs.set(org.id, org);
-      const session = `lq-sess-${this.id("s")}`;
+      const session = `gt-sess-${this.id("s")}`;
       this.sessions.set(session, user.id);
       return send(200, { token: session, user: { id: user.id, email: user.email, name: user.name }, org });
     }
     if (method === "POST" && path === "/v1/auth/login") {
       const user = this.users.get(body?.email);
       if (!user || user.password !== body?.password) return fail(401, "unauthenticated", "Invalid email or password");
-      const session = `lq-sess-${this.id("s")}`;
+      const session = `gt-sess-${this.id("s")}`;
       this.sessions.set(session, user.id);
       return send(200, { token: session, user: { id: user.id, email: user.email, name: user.name } });
     }

@@ -1,4 +1,4 @@
-import { msg } from "@loqua/node";
+import { msg } from "@generic-translation/node";
 
 export const WELCOME = msg("Welcome back, {name}!");
 export const SUBJECT = msg("Your invoice for {month}", { context: "email subject", id: "invoice.subject" });

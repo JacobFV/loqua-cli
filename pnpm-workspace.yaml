@@ -3,5 +3,5 @@ allowBuilds:
 
 # Local development links. Published ranges in package.json stay real (^0.1.0).
 overrides:
-  "@loqua/core": "link:../core"
-  "@loqua/react": "link:../react"
+  "@generic-translation/core": "link:../core"
+  "@generic-translation/react": "link:../react"

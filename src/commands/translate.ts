@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import type { Job } from "@loqua/core";
+import type { Job } from "@generic-translation/core";
 import { api, createClient, requireLocales, requireProject, resolveContext, type Context } from "../context.js";
 import { CliError, EXIT } from "../errors.js";
 import { detectBranch } from "../git.js";
@@ -54,7 +54,7 @@ function describeFiles(results: FileResult[]): void {
   ui.success(
     `Files: ${plural(results.length, "source file")}, ${uploaded} uploaded, ${results.length - uploaded} unchanged, ${plural(written, "translated file")} written`,
   );
-  if (pending > 0) ui.warn(`${plural(pending, "file translation")} still pending on the server; run \`loqua download\` later.`);
+  if (pending > 0) ui.warn(`${plural(pending, "file translation")} still pending on the server; run \`generic-translation download\` later.`);
 }
 
 async function publishNow(ctx: Context, locales?: string[]): Promise<{ published: string[]; version?: string | number }> {
@@ -150,7 +150,7 @@ export async function translate(opts: Opts<PipelineFlags>): Promise<void> {
       throw new CliError(message, {
         exitCode: EXIT.JOB,
         code: "translations_missing",
-        hint: "Re-run `loqua translate` to retry, or pass --ignore-errors to accept partial output.",
+        hint: "Re-run `generic-translation translate` to retry, or pass --ignore-errors to accept partial output.",
       });
     }
     ui.warn(message);
@@ -227,7 +227,7 @@ export async function upload(opts: Opts<PipelineFlags>): Promise<void> {
 
   for (const id of jobIds) ui.log(`  job ${c.bold(id)}`);
   if (jobIds.length > 0) {
-    ui.dim(`Check progress with \`loqua status ${jobIds[0]}\`, then fetch results with \`loqua download --job ${jobIds.join(" --job ")}\`.`);
+    ui.dim(`Check progress with \`generic-translation status ${jobIds[0]}\`, then fetch results with \`generic-translation download --job ${jobIds.join(" --job ")}\`.`);
   }
   ui.json({ projectId: ctx.projectId, branch: branch ?? null, locales, jobIds, submitted: pending.length, total, cached, files: fileResults });
 }
@@ -325,7 +325,7 @@ export async function download(opts: Opts<{ job?: string[]; all?: boolean; branc
     for (const plan of planned) {
       const record = lock.files[plan.source];
       if (!record) {
-        ui.warn(`${plan.source} has not been uploaded yet; run \`loqua upload\` or \`loqua translate\`.`);
+        ui.warn(`${plan.source} has not been uploaded yet; run \`generic-translation upload\` or \`generic-translation translate\`.`);
         continue;
       }
       if (record.contentHash !== plan.contentHash) ui.warn(`${plan.source} changed since it was uploaded; downloading translations of the uploaded version.`);

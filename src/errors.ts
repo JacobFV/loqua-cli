@@ -42,22 +42,22 @@ export class ApiError extends Error {
 
 const API_HINTS: Record<string, string> = {
   unauthenticated:
-    "Your credentials were rejected. Run `loqua login`, or set LOQUA_API_KEY (in .env.local) to a valid project key.",
+    "Your credentials were rejected. Run `generic-translation login`, or set GENERIC_TRANSLATION_API_KEY (in .env.local) to a valid project key.",
   permission_missing:
-    "This key or account is not allowed to do that. Project keys need the right permissions (for example `translations:enqueue` to translate and `translations:write` to publish). Create a new key with `loqua keys create --permissions ...`.",
+    "This key or account is not allowed to do that. Project keys need the right permissions (for example `translations:enqueue` to translate and `translations:write` to publish). Create a new key with `generic-translation keys create --permissions ...`.",
   not_found:
-    "The resource does not exist. Check the project id (LOQUA_PROJECT_ID / `projectId` in loqua.config.json) and that the key belongs to that project.",
+    "The resource does not exist. Check the project id (GENERIC_TRANSLATION_PROJECT_ID / `projectId` in generic-translation.config.json) and that the key belongs to that project.",
   conflict: "The resource already exists or was changed by someone else. Re-run the command.",
   rate_limited: "You are sending requests too quickly. Wait a moment and try again.",
-  invalid_request: "The API rejected the request as malformed. Run `loqua validate` to check your messages and config.",
+  invalid_request: "The API rejected the request as malformed. Run `generic-translation validate` to check your messages and config.",
   incompatible_message: "The translation does not use the same variables and tags as its source message.",
-  internal: "The Loqua API hit an internal error. Try again shortly; if it keeps happening, contact support.",
+  internal: "The Generic Translation API hit an internal error. Try again shortly; if it keeps happening, contact support.",
   network_error:
-    "Could not reach the Loqua API. Check your connection and LOQUA_API_URL / `baseUrl` in loqua.config.json.",
+    "Could not reach the Generic Translation API. Check your connection and GENERIC_TRANSLATION_API_URL / `baseUrl` in generic-translation.config.json.",
 };
 
 const TIMEOUT_HINT =
-  "The job is still running on the server. Check it with `loqua status <jobId>` and fetch results later with `loqua download`, or raise --timeout.";
+  "The job is still running on the server. Check it with `generic-translation status <jobId>` and fetch results later with `generic-translation download`, or raise --timeout.";
 
 function isApiLike(err: unknown): err is { message: string; status: number; code: string } {
   return (
@@ -84,7 +84,7 @@ export function toCliError(err: unknown): CliError {
     const cause = (err as { cause?: { code?: string; message?: string } }).cause;
     if (err.name === "TypeError" && /fetch failed/i.test(err.message)) {
       const detail = cause?.code ?? cause?.message;
-      return new CliError(`Network error${detail ? ` (${detail})` : ""}: could not reach the Loqua API.`, {
+      return new CliError(`Network error${detail ? ` (${detail})` : ""}: could not reach the Generic Translation API.`, {
         exitCode: EXIT.API,
         hint: API_HINTS.network_error,
         code: "network_error",

@@ -11,7 +11,7 @@ export function localePath(template: string, locale: string): string {
 
 // A stand-in that no glob engine treats specially, so the pattern can be compiled first
 // and the placeholder turned into a capture group afterwards.
-const SENTINEL = "LOQUA0LOCALE0TOKEN";
+const SENTINEL = "GENERIC_TRANSLATION0LOCALE0TOKEN";
 
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

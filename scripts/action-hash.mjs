@@ -23,6 +23,6 @@ export function sourceHash(root) {
     hash.update("\0");
   }
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-  hash.update(JSON.stringify({ version: pkg.version, dependencies: pkg.dependencies, core: pkg.devDependencies?.["@loqua/core"] }));
+  hash.update(JSON.stringify({ version: pkg.version, dependencies: pkg.dependencies, core: pkg.devDependencies?.["@generic-translation/core"] }));
   return hash.digest("hex").slice(0, 16);
 }

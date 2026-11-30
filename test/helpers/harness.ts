@@ -5,12 +5,12 @@ import path from "node:path";
 import { run } from "../../src/program.js";
 import { configureUi, resetUi } from "../../src/ui.js";
 
-/** The spec's hash, computed independently of @loqua/core. */
+/** The spec's hash, computed independently of @generic-translation/core. */
 export function specHash(source: string, context = "", dataFormat = "ICU"): string {
   return createHash("sha256").update(JSON.stringify([dataFormat, source, context]), "utf8").digest("hex").slice(0, 32);
 }
 
-export function tmpDir(prefix = "loqua-cli-"): string {
+export function tmpDir(prefix = "generic-translation-cli-"): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
@@ -53,13 +53,13 @@ export async function cli(args: string[]): Promise<CliResult> {
 
 /** Isolate env vars the CLI reads so the developer's own shell does not leak into tests. */
 export function isolateEnv(extra: Record<string, string> = {}): () => void {
-  const keys = ["LOQUA_API_KEY", "LOQUA_PROJECT_ID", "LOQUA_API_URL", "LOQUA_CONFIG_DIR", "LOQUA_POLL_INTERVAL_MS", "LOQUA_EMAIL", "LOQUA_PASSWORD", "GITHUB_HEAD_REF", "GITHUB_REF_NAME", "CI_COMMIT_REF_NAME", "VERCEL_GIT_COMMIT_REF", "XDG_CONFIG_HOME"];
+  const keys = ["GENERIC_TRANSLATION_API_KEY", "GENERIC_TRANSLATION_PROJECT_ID", "GENERIC_TRANSLATION_API_URL", "GENERIC_TRANSLATION_CONFIG_DIR", "GENERIC_TRANSLATION_POLL_INTERVAL_MS", "GENERIC_TRANSLATION_EMAIL", "GENERIC_TRANSLATION_PASSWORD", "GITHUB_HEAD_REF", "GITHUB_REF_NAME", "CI_COMMIT_REF_NAME", "VERCEL_GIT_COMMIT_REF", "XDG_CONFIG_HOME"];
   const saved: Record<string, string | undefined> = {};
   for (const key of keys) {
     saved[key] = process.env[key];
     delete process.env[key];
   }
-  Object.assign(process.env, { LOQUA_POLL_INTERVAL_MS: "2", ...extra });
+  Object.assign(process.env, { GENERIC_TRANSLATION_POLL_INTERVAL_MS: "2", ...extra });
   return () => {
     for (const key of keys) {
       if (saved[key] === undefined) delete process.env[key];

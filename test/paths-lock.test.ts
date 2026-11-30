@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("[locale] path mapping", () => {
   it("replaces every placeholder", () => {
-    expect(localePath("public/_loqua/[locale].json", "fr")).toBe("public/_loqua/fr.json");
+    expect(localePath("public/_generic-translation/[locale].json", "fr")).toBe("public/_generic-translation/fr.json");
     expect(localePath("[locale]/x/[locale].md", "ja")).toBe("ja/x/ja.md");
   });
 
@@ -57,9 +57,9 @@ describe("[locale] path mapping", () => {
 
 const entry = (hash: string, source = hash): UniqueEntry => ({ hash, source, dataFormat: "ICU", locations: [] });
 
-describe("loqua.lock.json", () => {
+describe("generic-translation.lock.json", () => {
   it("lives next to the config", () => {
-    expect(lockPath("/a/b/loqua.config.json")).toBe(path.join("/a/b", "loqua.lock.json"));
+    expect(lockPath("/a/b/generic-translation.config.json")).toBe(path.join("/a/b", "generic-translation.lock.json"));
   });
 
   it("selects entries that are new or missing a locale", () => {
@@ -85,7 +85,7 @@ describe("loqua.lock.json", () => {
   it("round-trips sorted, and ignores locks from another project or version", () => {
     const root = tmpDir();
     dirs.push(root);
-    const file = path.join(root, "loqua.lock.json");
+    const file = path.join(root, "generic-translation.lock.json");
     const lock = emptyLock("prj_1");
     lock.entries.z = { source: "z", locales: ["fr", "es", "es"] };
     lock.entries.a = { source: "a", locales: [] };
@@ -107,7 +107,7 @@ describe("loqua.lock.json", () => {
   it("never records the `current` alias as the project id", () => {
     const root = tmpDir();
     dirs.push(root);
-    const file = path.join(root, "loqua.lock.json");
+    const file = path.join(root, "generic-translation.lock.json");
     writeLock(file, emptyLock("current"));
     expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({ version: 1, entries: {}, files: {} });
   });

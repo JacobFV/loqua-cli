@@ -1,5 +1,5 @@
 import { parseExpression } from "@babel/parser";
-import { hashSourceSync, serializeJsx, validateMessage, type JsxNode } from "@loqua/core";
+import { hashSourceSync, serializeJsx, validateMessage, type JsxNode } from "@generic-translation/core";
 import {
   NodeTypes,
   parse,
@@ -10,28 +10,28 @@ import {
   type SimpleExpressionNode,
   type TemplateChildNode,
 } from "@vue/compiler-dom";
-import { extractFromSource, mentionsLoqua, type ExtractOptions, type FileExtraction } from "./source.js";
+import { extractFromSource, mentionsGenericTranslation, type ExtractOptions, type FileExtraction } from "./source.js";
 import type { Diagnostic, DiagnosticCode, ExtractedEntry } from "./types.js";
 
 /**
  * Vue single-file components.
  *
- * - `<script>` / `<script setup>` blocks go through the regular JS/TS extractor (imports from `@loqua/vue`).
+ * - `<script>` / `<script setup>` blocks go through the regular JS/TS extractor (imports from `@generic-translation/vue`).
  * - Template expressions (`{{ t('…') }}`, `:title="t('…')"`, `@click="notify(t('…'))"`) are extracted as
- *   `t()` calls, where `t` is any top-level `<script setup>` binding of `useLoqua()`, plus `t` when the
- *   component imports Loqua and the global `$t`.
+ *   `t()` calls, where `t` is any top-level `<script setup>` binding of `useGenericTranslation()`, plus `t` when the
+ *   component imports Generic Translation and the global `$t`.
  *
  * - `<T>` in the template is serialized following the normative "Serialization" section of the
- *   `@loqua/vue` README: Vue's own parser (default `whitespace: "condense"`) gives the text, children map
+ *   `@generic-translation/vue` README: Vue's own parser (default `whitespace: "condense"`) gives the text, children map
  *   to core's `JsxNode` tree, message roots are trimmed, and `serializeJsx` produces the message.
  *
  * Line and column numbers refer to the `.vue` file: each block is parsed with everything before it blanked
  * out (newlines kept), so Babel's positions are already correct.
  */
 
-/** Cheap pre-check for `.vue` files: Loqua imports, the global `$t`, or a `<T>` component. */
-export function vueMentionsLoqua(code: string): boolean {
-  return mentionsLoqua(code) || code.includes("$t(") || /<T[\s>/]/.test(code);
+/** Cheap pre-check for `.vue` files: Generic Translation imports, the global `$t`, or a `<T>` component. */
+export function vueMentionsGenericTranslation(code: string): boolean {
+  return mentionsGenericTranslation(code) || code.includes("$t(") || /<T[\s>/]/.test(code);
 }
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
@@ -46,7 +46,7 @@ function attr(el: ElementNode, name: string): string | undefined {
 export function extractFromVue(code: string, file: string, options: ExtractOptions = {}): FileExtraction {
   const entries: FileExtraction["entries"] = [];
   const diagnostics: Diagnostic[] = [];
-  if (!vueMentionsLoqua(code)) return { entries, diagnostics };
+  if (!vueMentionsGenericTranslation(code)) return { entries, diagnostics };
 
   let root: RootNode;
   try {
@@ -80,9 +80,9 @@ export function extractFromVue(code: string, file: string, options: ExtractOptio
     entries.push(...result.entries);
     diagnostics.push(...result.diagnostics);
     if (attr(script, "setup") !== undefined) for (const name of result.topLevelT ?? []) templateT.add(name);
-    for (const [local, exported] of result.loquaImports ?? []) imports.set(local, exported);
+    for (const [local, exported] of result.genericTranslationImports ?? []) imports.set(local, exported);
     // Options API / setup() returning `t`: the template sees whatever name the component exposes; `t` by convention.
-    if (mentionsLoqua(content.loc.source)) templateT.add("t");
+    if (mentionsGenericTranslation(content.loc.source)) templateT.add("t");
   }
 
   // ---- <template> ---------------------------------------------------------------------------
@@ -129,7 +129,7 @@ export function extractFromVue(code: string, file: string, options: ExtractOptio
 
 // ---- <T> in templates ----------------------------------------------------------------------------
 
-const LOQUA_COMPONENTS = new Set(["T", "Var", "Num", "Currency", "DateTime", "Plural", "Branch"]);
+const GENERIC_TRANSLATION_COMPONENTS = new Set(["T", "Var", "Num", "Currency", "DateTime", "Plural", "Branch"]);
 const VAR_KINDS = { Var: "var", Num: "num", Currency: "currency", DateTime: "datetime" } as const;
 const PLURAL_FORMS = ["zero", "one", "two", "few", "many"] as const;
 const BRANCH_RESERVED = new Set(["branch", "name", "other", "key", "ref", "class", "style"]);
@@ -150,7 +150,7 @@ class Unsupported extends Error {
 
 type Literal = { value: string } | { dynamic: true; at: SimpleExpressionNode | AttributeNode } | undefined;
 
-/** Builds messages for `<T>` elements of one template; see the `@loqua/vue` README, "Serialization". */
+/** Builds messages for `<T>` elements of one template; see the `@generic-translation/vue` README, "Serialization". */
 class TemplateMessages {
   constructor(
     private code: string,
@@ -160,11 +160,11 @@ class TemplateMessages {
     private diagnostics: Diagnostic[],
   ) {}
 
-  /** `X` when the tag is the Loqua component `X` (PascalCase global, or a local import from @loqua/vue). */
+  /** `X` when the tag is the Generic Translation component `X` (PascalCase global, or a local import from @generic-translation/vue). */
   resolve(tag: string): string | undefined {
-    if (LOQUA_COMPONENTS.has(tag)) return tag;
+    if (GENERIC_TRANSLATION_COMPONENTS.has(tag)) return tag;
     const imported = this.imports.get(tag);
-    return imported && LOQUA_COMPONENTS.has(imported) ? imported : undefined;
+    return imported && GENERIC_TRANSLATION_COMPONENTS.has(imported) ? imported : undefined;
   }
 
   visit(nodes: TemplateChildNode[]): void {

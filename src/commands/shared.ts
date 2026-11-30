@@ -4,11 +4,11 @@ import type { GlobalOptions } from "../context.js";
 /** Options every command accepts. */
 export function common(cmd: Command, opts: { locales?: boolean } = {}): Command {
   cmd
-    .option("-c, --config <path>", "path to loqua.config.json (default: nearest one, walking up from the cwd)")
+    .option("-c, --config <path>", "path to generic-translation.config.json (default: nearest one, walking up from the cwd)")
     .option("--cwd <dir>", "run as if started in this directory")
-    .option("--api-key <key>", "project API key or session token (overrides LOQUA_API_KEY and the stored login)")
-    .option("--project-id <id>", "project id (overrides LOQUA_PROJECT_ID and the config)")
-    .option("--api-url <url>", "API base URL (overrides LOQUA_API_URL and the config)")
+    .option("--api-key <key>", "project API key or session token (overrides GENERIC_TRANSLATION_API_KEY and the stored login)")
+    .option("--project-id <id>", "project id (overrides GENERIC_TRANSLATION_PROJECT_ID and the config)")
+    .option("--api-url <url>", "API base URL (overrides GENERIC_TRANSLATION_API_URL and the config)")
     .option("--json", "print machine-readable JSON on stdout; human output goes to stderr");
   if (opts.locales) {
     cmd

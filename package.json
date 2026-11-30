@@ -1,19 +1,19 @@
 {
-  "name": "@loqua/cli",
+  "name": "@generic-translation/cli",
   "version": "0.1.0",
-  "description": "Command line tool for Loqua: extract, translate, and sync your app's strings with AI.",
+  "description": "Command line tool for Generic Translation: extract, translate, and sync your app's strings with AI.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JacobFV/loqua-cli.git"
+    "url": "git+https://github.com/generic-translation/generic-translation-cli.git"
   },
-  "homepage": "https://github.com/JacobFV/loqua-cli#readme",
+  "homepage": "https://github.com/generic-translation/generic-translation-cli#readme",
   "bugs": {
-    "url": "https://github.com/JacobFV/loqua-cli/issues"
+    "url": "https://github.com/generic-translation/generic-translation-cli/issues"
   },
   "type": "module",
   "bin": {
-    "loqua": "dist/cli.js"
+    "generic-translation": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "exports": {
@@ -47,7 +47,7 @@
     "translation",
     "cli",
     "react",
-    "loqua"
+    "generic-translation"
   ],
   "dependencies": {
     "@babel/parser": "^7.26.0",
@@ -59,8 +59,8 @@
   },
   "devDependencies": {
     "@babel/types": "^7.26.0",
-    "@loqua/core": "^0.1.0",
-    "@loqua/react": "^0.1.0",
+    "@generic-translation/core": "^0.1.0",
+    "@generic-translation/react": "^0.1.0",
     "@types/node": "^20.17.0",
     "@types/picomatch": "^3.0.1",
     "@types/react": "^19.0.0",

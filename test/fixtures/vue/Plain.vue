@@ -3,5 +3,5 @@
 </template>
 
 <script setup>
-const message = "No Loqua here: t('ignored')";
+const message = "No Generic Translation here: t('ignored')";
 </script>

@@ -1,14 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { hashSourceSync } from "@loqua/core";
+import { hashSourceSync } from "@generic-translation/core";
 import { extractFromSource } from "../src/extract/source.js";
 import { specHash } from "./helpers/harness.js";
 
 const fixture = (name: string) => fs.readFileSync(path.join(__dirname, "fixtures", name), "utf8");
 
-/** Wrap a JSX snippet in a module that imports the whole Loqua surface. */
-function jsx(body: string, imports = `import { T, Var, Num, Currency, DateTime, Plural, Branch } from "@loqua/react";`) {
+/** Wrap a JSX snippet in a module that imports the whole Generic Translation surface. */
+function jsx(body: string, imports = `import { T, Var, Num, Currency, DateTime, Plural, Branch } from "@generic-translation/react";`) {
   return extractFromSource(`${imports}\nexport const X = () => (${body});\n`, "x.tsx");
 }
 
@@ -62,7 +62,7 @@ describe("JSX -> message (expectations written from the spec's serialization rul
     expect(entry.hash).toMatch(/^[0-9a-f]{32}$/);
   });
 
-  it("uses the same hash as @loqua/core, and context changes it", () => {
+  it("uses the same hash as @generic-translation/core, and context changes it", () => {
     const [a, b] = result.entries.filter((e) => e.source === "Save");
     expect(a!.hash).toBe(hashSourceSync({ source: "Save", context: "button label" }));
     expect(a!.hash).not.toBe(b!.hash);
@@ -79,48 +79,48 @@ describe("JSX -> message (expectations written from the spec's serialization rul
 describe("import handling", () => {
   it("honors aliased imports", () => {
     const r = extractFromSource(
-      `import { T as Trans, Var as V, Plural as P } from "@loqua/react";
+      `import { T as Trans, Var as V, Plural as P } from "@generic-translation/react";
        export const A = ({ n, who }) => <Trans>Hi <V name="who">{who}</V>: <P n={n} one="one" other="many" /></Trans>;`,
       "a.jsx",
     );
     expect(messages(r)).toEqual(["Hi {who}: {n, plural, one {one} other {many}}"]);
   });
 
-  it.each(["@loqua/react/next", "@loqua/react/server", "@loqua/react"])("accepts the %s entry point", (mod) => {
+  it.each(["@generic-translation/react/next", "@generic-translation/react/server", "@generic-translation/react"])("accepts the %s entry point", (mod) => {
     const r = extractFromSource(`import { T } from "${mod}";\nexport default () => <T>From entry</T>;`, "a.tsx");
     expect(messages(r)).toEqual(["From entry"]);
   });
 
   it("supports namespace imports", () => {
     const r = extractFromSource(
-      `import * as L from "@loqua/react";
-       export default function A({ x }) { const t = L.useLoqua(); return <L.T>A <L.Var>{x}</L.Var> {"b"}</L.T>; }
-       export function B() { const t = L.useLoqua(); return t("ns call"); }`,
+      `import * as L from "@generic-translation/react";
+       export default function A({ x }) { const t = L.useGenericTranslation(); return <L.T>A <L.Var>{x}</L.Var> {"b"}</L.T>; }
+       export function B() { const t = L.useGenericTranslation(); return t("ns call"); }`,
       "a.tsx",
     );
     expect(messages(r)).toEqual(["A {v0} b", "ns call"]);
   });
 
   it("supports require() destructuring", () => {
-    const r = extractFromSource(`const { T: Tr, useLoqua } = require("@loqua/react");\nmodule.exports = () => { const t = useLoqua(); return [<Tr>Required</Tr>, t("cjs")]; };`, "a.js");
+    const r = extractFromSource(`const { T: Tr, useGenericTranslation } = require("@generic-translation/react");\nmodule.exports = () => { const t = useGenericTranslation(); return [<Tr>Required</Tr>, t("cjs")]; };`, "a.js");
     expect(messages(r)).toEqual(["Required", "cjs"]);
   });
 
   it("ignores components called T that come from somewhere else", () => {
-    const r = extractFromSource(`import { T } from "./typography";\nimport { useLoqua } from "@loqua/react";\nexport default () => <T>{anything}</T>;`, "a.tsx");
+    const r = extractFromSource(`import { T } from "./typography";\nimport { useGenericTranslation } from "@generic-translation/react";\nexport default () => <T>{anything}</T>;`, "a.tsx");
     expect(r.entries).toEqual([]);
     expect(r.diagnostics).toEqual([]);
   });
 
-  it("ignores type-only imports and files that never mention Loqua", () => {
-    expect(extractFromSource(`import type { T } from "@loqua/react";\nexport const a = <T>x</T>;`, "a.tsx").entries).toEqual([]);
+  it("ignores type-only imports and files that never mention Generic Translation", () => {
+    expect(extractFromSource(`import type { T } from "@generic-translation/react";\nexport const a = <T>x</T>;`, "a.tsx").entries).toEqual([]);
     expect(extractFromSource(`export const a = <T>{x}</T>; t(dynamic);`, "a.tsx")).toEqual({ entries: [], diagnostics: [] });
   });
 
   it("parses plain .ts files (no JSX, angle-bracket casts allowed)", () => {
     const r = extractFromSource(
-      `import { getLoqua } from "@loqua/react/server";
-       export async function title(x: unknown) { const t = await getLoqua(); const n = <number>x; return t("Server title"); }`,
+      `import { getGenericTranslation } from "@generic-translation/react/server";
+       export async function title(x: unknown) { const t = await getGenericTranslation(); const n = <number>x; return t("Server title"); }`,
       "a.ts",
     );
     expect(messages(r)).toEqual(["Server title"]);
@@ -129,7 +129,7 @@ describe("import handling", () => {
 
 describe("t() extraction", () => {
   const withT = (body: string) =>
-    extractFromSource(`import { useLoqua } from "@loqua/react";\nexport function C({ name, count }) {\n  const t = useLoqua();\n${body}\n}`, "c.tsx");
+    extractFromSource(`import { useGenericTranslation } from "@generic-translation/react";\nexport function C({ name, count }) {\n  const t = useGenericTranslation();\n${body}\n}`, "c.tsx");
 
   it("extracts string literals, template literals and concatenated literals", () => {
     const r = withT("  t('Hello {name}', { name });\n  t(`No substitutions`);\n  t('a ' + 'b');");
@@ -186,15 +186,15 @@ describe("t() extraction", () => {
     expect(r.diagnostics[0]!.message).toContain("{count}");
   });
 
-  it("only treats identifiers bound to useLoqua()/getLoqua() as t", () => {
+  it("only treats identifiers bound to useGenericTranslation()/getGenericTranslation() as t", () => {
     const r = extractFromSource(
-      `import { useLoqua, getLoqua } from "@loqua/react";
-       const t = (x) => x;           // not Loqua
+      `import { useGenericTranslation, getGenericTranslation } from "@generic-translation/react";
+       const t = (x) => x;           // not Generic Translation
        t(dynamicValue);
-       export function A() { const translate = useLoqua(); return translate("renamed"); }
-       export async function B() { const t = await getLoqua(); return t("awaited"); }
+       export function A() { const translate = useGenericTranslation(); return translate("renamed"); }
+       export async function B() { const t = await getGenericTranslation(); return t("awaited"); }
        export function C(t) { return t(123); }  // parameter shadows
-       export function D() { const t = useLoqua(); return [1].map((t) => t(1)).concat(t("outer")); }`,
+       export function D() { const t = useGenericTranslation(); return [1].map((t) => t(1)).concat(t("outer")); }`,
       "s.ts",
     );
     expect(messages(r)).toEqual(["renamed", "awaited", "outer"]);
@@ -203,8 +203,8 @@ describe("t() extraction", () => {
 
   it("finds t() calls inside <Var> children and props of a <T>", () => {
     const r = extractFromSource(
-      `import { T, Var, useLoqua } from "@loqua/react";
-       export function A() { const t = useLoqua(); return <T>Label: <Var>{t("inner")}</Var><input placeholder={t("placeholder")} /></T>; }`,
+      `import { T, Var, useGenericTranslation } from "@generic-translation/react";
+       export function A() { const t = useGenericTranslation(); return <T>Label: <Var>{t("inner")}</Var><input placeholder={t("placeholder")} /></T>; }`,
       "a.tsx",
     );
     expect(messages(r).sort()).toEqual(["Label: {v0}<0/>", "inner", "placeholder"].sort());
@@ -292,14 +292,14 @@ describe("<T> errors and edge cases", () => {
   });
 
   it("reports syntax errors as parse_error with a location", () => {
-    const r = extractFromSource(`import { T } from "@loqua/react";\nexport const a = <T>oops</B>;\n`, "bad.tsx");
+    const r = extractFromSource(`import { T } from "@generic-translation/react";\nexport const a = <T>oops</B>;\n`, "bad.tsx");
     expect(r.entries).toEqual([]);
     expect(r.diagnostics[0]).toMatchObject({ code: "parse_error", severity: "error", file: "bad.tsx", line: 2 });
   });
 
   it("handles TypeScript syntax around JSX", () => {
     const r = extractFromSource(
-      `import { T, Var } from "@loqua/react";
+      `import { T, Var } from "@generic-translation/react";
        type Props<TItem extends object> = { item: TItem; label?: string };
        export function Row<TItem extends object>({ item, label }: Props<TItem>): JSX.Element {
          const value = (item as any).name satisfies unknown;

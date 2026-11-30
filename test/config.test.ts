@@ -36,16 +36,16 @@ describe("normalizeConfig", () => {
   it("accepts the spec's example config", () => {
     const config = normalizeConfig({
       projectId: "prj_123",
-      baseUrl: "https://loqua-api.jacobfv123.workers.dev/",
+      baseUrl: "https://generic-translation-api.jacobfv123.workers.dev/",
       defaultLocale: "en",
       locales: ["es", "fr", "ja"],
       src: ["src/**/*.{ts,tsx,js,jsx}", "app/**/*.{ts,tsx,js,jsx}"],
       dictionary: "dictionary.json",
-      output: "public/_loqua/[locale].json",
+      output: "public/_generic-translation/[locale].json",
       publish: false,
       files: { json: { include: ["locales/[locale]/*.json"] }, md: { include: ["docs/[locale]/**/*.md"] } },
     });
-    expect(config.baseUrl).toBe("https://loqua-api.jacobfv123.workers.dev");
+    expect(config.baseUrl).toBe("https://generic-translation-api.jacobfv123.workers.dev");
     expect(config.locales).toEqual(["es", "fr", "ja"]);
     expect(config.files.md).toEqual({ include: ["docs/[locale]/**/*.md"] });
   });
@@ -81,7 +81,7 @@ describe("normalizeConfig", () => {
       '"defaultLocale" must be a valid BCP 47 locale (got "not a locale")',
       '"locales" contains an invalid locale: "??"',
       '"src" must be an array of glob patterns',
-      '"output" must be a path containing the "[locale]" placeholder, e.g. "public/_loqua/[locale].json"',
+      '"output" must be a path containing the "[locale]" placeholder, e.g. "public/_generic-translation/[locale].json"',
       '"publish" must be true or false',
       expect.stringContaining('"files.exe" is not a supported format'),
       '"files.json.include" pattern "locales/*.json" must contain the "[locale]" placeholder',
@@ -96,9 +96,9 @@ describe("normalizeConfig", () => {
 });
 
 describe("loadConfig / writeConfig", () => {
-  it("walks up from the cwd to find loqua.config.json", () => {
+  it("walks up from the cwd to find generic-translation.config.json", () => {
     const root = mk();
-    writeFiles(root, { "loqua.config.json": { locales: ["fr"] }, "packages/app/src/x.ts": "" });
+    writeFiles(root, { "generic-translation.config.json": { locales: ["fr"] }, "packages/app/src/x.ts": "" });
     const loaded = loadConfig({ cwd: path.join(root, "packages/app/src") });
     expect(loaded.exists).toBe(true);
     expect(loaded.root).toBe(root);
@@ -110,7 +110,7 @@ describe("loadConfig / writeConfig", () => {
     const loaded = loadConfig({ cwd: root });
     expect(loaded.exists).toBe(false);
     expect(loaded.root).toBe(root);
-    expect(() => loadConfig({ cwd: root, required: true })).toThrow(/No loqua.config.json found/);
+    expect(() => loadConfig({ cwd: root, required: true })).toThrow(/No generic-translation.config.json found/);
     expect(() => loadConfig({ cwd: root, configPath: "nope.json" })).toThrow(/Config file not found/);
   });
 
@@ -123,7 +123,7 @@ describe("loadConfig / writeConfig", () => {
 
   it("writes keys in a stable order", () => {
     const root = mk();
-    const file = path.join(root, "loqua.config.json");
+    const file = path.join(root, "generic-translation.config.json");
     writeConfig(file, { output: "o/[locale].json", locales: ["es"], projectId: "prj_1", defaultLocale: "en" });
     expect(Object.keys(JSON.parse(fs.readFileSync(file, "utf8")))).toEqual(["projectId", "defaultLocale", "locales", "output"]);
   });
@@ -154,9 +154,9 @@ describe("dotenv handling", () => {
   it("upserts variables without touching other lines", () => {
     const root = mk();
     const file = path.join(root, ".env.local");
-    fs.writeFileSync(file, "OTHER=1\nLOQUA_API_KEY=old\n");
-    upsertEnvFile(file, { LOQUA_API_KEY: "lq-api-new", LOQUA_PROJECT_ID: "prj_1" });
-    expect(fs.readFileSync(file, "utf8")).toBe("OTHER=1\nLOQUA_API_KEY=lq-api-new\nLOQUA_PROJECT_ID=prj_1\n");
+    fs.writeFileSync(file, "OTHER=1\nGENERIC_TRANSLATION_API_KEY=old\n");
+    upsertEnvFile(file, { GENERIC_TRANSLATION_API_KEY: "gt-api-new", GENERIC_TRANSLATION_PROJECT_ID: "prj_1" });
+    expect(fs.readFileSync(file, "utf8")).toBe("OTHER=1\nGENERIC_TRANSLATION_API_KEY=gt-api-new\nGENERIC_TRANSLATION_PROJECT_ID=prj_1\n");
   });
 
   it("adds .env.local to .gitignore unless already covered", () => {
@@ -171,28 +171,28 @@ describe("dotenv handling", () => {
     const third = mk();
     fs.writeFileSync(path.join(third, ".gitignore"), "node_modules");
     expect(ensureGitignored(third, ".env.local")).toBe(true);
-    expect(fs.readFileSync(path.join(third, ".gitignore"), "utf8")).toBe("node_modules\n\n# Loqua credentials\n.env.local\n");
+    expect(fs.readFileSync(path.join(third, ".gitignore"), "utf8")).toBe("node_modules\n\n# Generic Translation credentials\n.env.local\n");
   });
 });
 
-describe("auth resolution order: --api-key > LOQUA_API_KEY (shell, .env.local, .env) > stored session", () => {
+describe("auth resolution order: --api-key > GENERIC_TRANSLATION_API_KEY (shell, .env.local, .env) > stored session", () => {
   it("picks the highest-priority source", () => {
     const root = mk();
-    const restore = isolateEnv({ LOQUA_CONFIG_DIR: path.join(root, "cfg") });
+    const restore = isolateEnv({ GENERIC_TRANSLATION_CONFIG_DIR: path.join(root, "cfg") });
     try {
-      writeCredentials({ token: "lq-sess-stored" });
-      expect(resolveContext({ cwd: root }).auth).toEqual({ token: "lq-sess-stored", source: "session", kind: "session" });
+      writeCredentials({ token: "gt-sess-stored" });
+      expect(resolveContext({ cwd: root }).auth).toEqual({ token: "gt-sess-stored", source: "session", kind: "session" });
 
-      writeFiles(root, { ".env": "LOQUA_API_KEY=lq-api-dotenv\n" });
-      expect(resolveContext({ cwd: root }).auth?.token).toBe("lq-api-dotenv");
-      writeFiles(root, { ".env.local": "LOQUA_API_KEY=lq-api-local\nLOQUA_PROJECT_ID=prj_env\n" });
+      writeFiles(root, { ".env": "GENERIC_TRANSLATION_API_KEY=gt-api-dotenv\n" });
+      expect(resolveContext({ cwd: root }).auth?.token).toBe("gt-api-dotenv");
+      writeFiles(root, { ".env.local": "GENERIC_TRANSLATION_API_KEY=gt-api-local\nGENERIC_TRANSLATION_PROJECT_ID=prj_env\n" });
       const ctx = resolveContext({ cwd: root });
-      expect(ctx.auth).toEqual({ token: "lq-api-local", source: "env", kind: "api-key" });
+      expect(ctx.auth).toEqual({ token: "gt-api-local", source: "env", kind: "api-key" });
       expect(ctx.projectId).toBe("prj_env");
 
-      process.env.LOQUA_API_KEY = "lq-api-shell";
-      expect(resolveContext({ cwd: root }).auth?.token).toBe("lq-api-shell");
-      expect(resolveContext({ cwd: root, apiKey: "lq-api-flag", projectId: "prj_flag" })).toMatchObject({ auth: { token: "lq-api-flag", source: "flag" }, projectId: "prj_flag" });
+      process.env.GENERIC_TRANSLATION_API_KEY = "gt-api-shell";
+      expect(resolveContext({ cwd: root }).auth?.token).toBe("gt-api-shell");
+      expect(resolveContext({ cwd: root, apiKey: "gt-api-flag", projectId: "prj_flag" })).toMatchObject({ auth: { token: "gt-api-flag", source: "flag" }, projectId: "prj_flag" });
     } finally {
       restore();
     }
@@ -200,9 +200,9 @@ describe("auth resolution order: --api-key > LOQUA_API_KEY (shell, .env.local, .
 
   it("stores credentials with mode 0600", () => {
     const root = mk();
-    const restore = isolateEnv({ LOQUA_CONFIG_DIR: path.join(root, "cfg") });
+    const restore = isolateEnv({ GENERIC_TRANSLATION_CONFIG_DIR: path.join(root, "cfg") });
     try {
-      const file = writeCredentials({ token: "lq-sess-x" });
+      const file = writeCredentials({ token: "gt-sess-x" });
       expect(fs.statSync(file).mode & 0o777).toBe(0o600);
     } finally {
       restore();
@@ -213,8 +213,8 @@ describe("auth resolution order: --api-key > LOQUA_API_KEY (shell, .env.local, .
     const root = mk();
     const restore = isolateEnv();
     try {
-      writeFiles(root, { "loqua.config.json": { defaultLocale: "en", locales: ["es"] } });
-      const ctx = resolveContext({ cwd: root, apiKey: "lq-api-x", locales: "fr,en,de", defaultLocale: "en" });
+      writeFiles(root, { "generic-translation.config.json": { defaultLocale: "en", locales: ["es"] } });
+      const ctx = resolveContext({ cwd: root, apiKey: "gt-api-x", locales: "fr,en,de", defaultLocale: "en" });
       expect(ctx.projectId).toBe("current");
       expect(ctx.config.locales).toEqual(["fr", "de"]);
     } finally {
@@ -259,7 +259,7 @@ describe("framework detection", () => {
     const root = mk();
     writeFiles(root, { "package.json": { dependencies: { vue: "3" } }, "src/App.vue": "" });
     expect(describeFramework("vue", root).src).toEqual(["src/**/*.{ts,tsx,js,jsx,vue}"]);
-    expect(describeFramework("vue", root).packages).toEqual(["@loqua/vue"]);
+    expect(describeFramework("vue", root).packages).toEqual(["@generic-translation/vue"]);
   });
 
   it("adds server directories when a Node backend is detected", () => {
@@ -267,7 +267,7 @@ describe("framework detection", () => {
     writeFiles(root, { "package.json": { dependencies: { vue: "3", express: "5" } }, "src/App.vue": "", "server/index.ts": "", "api/x.ts": "" });
     const info = describeFramework("vue", root);
     expect(info.src).toEqual(["src/**/*.{ts,tsx,js,jsx,vue}", "server/**/*.{ts,tsx,js,jsx,vue}", "api/**/*.{ts,tsx,js,jsx,vue}"]);
-    expect(info.packages).toEqual(["@loqua/vue", "@loqua/node"]);
+    expect(info.packages).toEqual(["@generic-translation/vue", "@generic-translation/node"]);
     const react = mk();
     writeFiles(react, { "package.json": { dependencies: { react: "19", fastify: "5" } }, "src/main.tsx": "", "src/server/app.ts": "", "routes/a.ts": "" });
     expect(describeFramework("react", react).src).toEqual(["src/**/*.{ts,tsx,js,jsx}", "routes/**/*.{ts,tsx,js,jsx}"]);

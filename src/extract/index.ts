@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { glob } from "tinyglobby";
-import type { LoquaConfig } from "../config.js";
+import type { GenericTranslationConfig } from "../config.js";
 import { extractDictionary } from "./dictionary.js";
-import { extractFromSource, mentionsLoqua } from "./source.js";
-import { extractFromVue, vueMentionsLoqua } from "./vue.js";
+import { extractFromSource, mentionsGenericTranslation } from "./source.js";
+import { extractFromVue, vueMentionsGenericTranslation } from "./vue.js";
 import type { Diagnostic, ExtractedEntry, UniqueEntry } from "./types.js";
 
 export * from "./types.js";
@@ -62,7 +62,7 @@ export function dedupe(entries: ExtractedEntry[]): { unique: UniqueEntry[]; diag
 }
 
 /** Scan the project described by `config` (paths relative to `root`). */
-export async function extractProject(root: string, config: Pick<LoquaConfig, "src" | "dictionary">): Promise<ProjectExtraction> {
+export async function extractProject(root: string, config: Pick<GenericTranslationConfig, "src" | "dictionary">): Promise<ProjectExtraction> {
   const entries: ExtractedEntry[] = [];
   const diagnostics: Diagnostic[] = [];
 
@@ -89,7 +89,7 @@ export async function extractProject(root: string, config: Pick<LoquaConfig, "sr
   for (const rel of files) {
     const code = await fs.promises.readFile(path.join(root, rel), "utf8");
     const isVue = rel.toLowerCase().endsWith(".vue");
-    if (!(isVue ? vueMentionsLoqua(code) : mentionsLoqua(code))) continue;
+    if (!(isVue ? vueMentionsGenericTranslation(code) : mentionsGenericTranslation(code))) continue;
     const result = isVue ? extractFromVue(code, toPosix(rel), { dictionaryIds }) : extractFromSource(code, toPosix(rel), { dictionaryIds });
     if (result.entries.length > 0) filesWithMessages++;
     entries.push(...result.entries);

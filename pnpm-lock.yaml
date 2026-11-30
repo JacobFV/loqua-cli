@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@loqua/core': link:../core
-  '@loqua/react': link:../react
+  '@generic-translation/core': link:../core
+  '@generic-translation/react': link:../react
 
 importers:
 
@@ -34,10 +34,10 @@ importers:
       '@babel/types':
         specifier: ^7.26.0
         version: 7.29.15
-      '@loqua/core':
+      '@generic-translation/core':
         specifier: link:../core
         version: link:../core
-      '@loqua/react':
+      '@generic-translation/react':
         specifier: link:../react
         version: link:../react
       '@types/node':

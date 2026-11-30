@@ -1,8 +1,8 @@
-import { T, Var, Num, Plural, useLoqua } from "@loqua/react";
+import { T, Var, Num, Plural, useGenericTranslation } from "@generic-translation/react";
 
 // Fixture for .github/workflows/action-e2e.yml: the GitHub Action translates these strings.
 export function App({ name, count }: { name: string; count: number }) {
-  const t = useLoqua();
+  const t = useGenericTranslation();
   return (
     <main>
       <T>

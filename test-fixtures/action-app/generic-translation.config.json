@@ -2,7 +2,7 @@
   "defaultLocale": "en",
   "locales": ["es", "ja"],
   "src": ["src/**/*.{ts,tsx}"],
-  "output": "public/_loqua/[locale].json",
+  "output": "public/_generic-translation/[locale].json",
   "publish": false,
   "files": {
     "json": { "include": ["locales/[locale]/*.json"] }

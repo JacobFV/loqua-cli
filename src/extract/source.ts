@@ -6,22 +6,22 @@ import {
   serializeJsx,
   validateMessage,
   type JsxNode,
-} from "@loqua/core";
+} from "@generic-translation/core";
 import type { Diagnostic, DiagnosticCode, ExtractedEntry } from "./types.js";
 
 /**
- * Modules whose exports are recognized. `@loqua/react-native` and `@loqua/tanstack-start` re-export the
- * React surface; `@loqua/vue` has the same `<T>` / `useLoqua` names; `@loqua/node` adds `msg()`,
+ * Modules whose exports are recognized. `@generic-translation/react-native` and `@generic-translation/tanstack-start` re-export the
+ * React surface; `@generic-translation/vue` has the same `<T>` / `useGenericTranslation` names; `@generic-translation/node` adds `msg()`,
  * `withRequestLocale` and the `req.t(...)` set by its framework middleware.
  */
-const LOQUA_MODULE = /^@loqua\/(react|react-native|tanstack-start|vue|node)(\/.*)?$/;
-const NODE_MODULE = /^@loqua\/node(\/.*)?$/;
-const LOQUA_MENTION = /@loqua\/(react|react-native|tanstack-start|vue|node)\b/;
+const GENERIC_TRANSLATION_MODULE = /^@generic-translation\/(react|react-native|tanstack-start|vue|node)(\/.*)?$/;
+const NODE_MODULE = /^@generic-translation\/node(\/.*)?$/;
+const GENERIC_TRANSLATION_MENTION = /@generic-translation\/(react|react-native|tanstack-start|vue|node)\b/;
 
 const VAR_KINDS = { Var: "var", Num: "num", Currency: "currency", DateTime: "datetime" } as const;
 const PLURAL_FORMS = ["zero", "one", "two", "few", "many", "other"] as const;
 const BRANCH_RESERVED = new Set(["branch", "name", "children", "other", "key", "ref"]);
-const T_HOOKS = new Set(["useLoqua", "getLoqua"]);
+const T_HOOKS = new Set(["useGenericTranslation", "getGenericTranslation"]);
 const D_HOOKS = new Set(["useDictionary", "getDictionary"]);
 
 // Babel AST nodes are handled structurally; a loose shape keeps this file independent of @babel/types versions.
@@ -62,10 +62,10 @@ export interface ExtractOptions {
 export interface FileExtraction {
   entries: ExtractedEntry[];
   diagnostics: Diagnostic[];
-  /** Top-level names bound to a translate function (`const t = useLoqua()`), e.g. for Vue templates. */
+  /** Top-level names bound to a translate function (`const t = useGenericTranslation()`), e.g. for Vue templates. */
   topLevelT?: string[];
-  /** Local name -> exported name for named imports from Loqua modules (`Var as V` -> `V: "Var"`). */
-  loquaImports?: Map<string, string>;
+  /** Local name -> exported name for named imports from Generic Translation modules (`Var as V` -> `V: "Var"`). */
+  genericTranslationImports?: Map<string, string>;
 }
 
 function pluginsFor(file: string): ParserPlugin[] {
@@ -77,9 +77,9 @@ function pluginsFor(file: string): ParserPlugin[] {
   return plugins;
 }
 
-/** Cheap pre-check so files that never import Loqua are not parsed at all. */
-export function mentionsLoqua(code: string): boolean {
-  return LOQUA_MENTION.test(code);
+/** Cheap pre-check so files that never import GenericTranslation are not parsed at all. */
+export function mentionsGenericTranslation(code: string): boolean {
+  return GENERIC_TRANSLATION_MENTION.test(code);
 }
 
 /**
@@ -90,7 +90,7 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
   const entries: ExtractedEntry[] = [];
   const diagnostics: Diagnostic[] = [];
   const assumed = options.assumeT ?? [];
-  if (assumed.length === 0 && !mentionsLoqua(code)) return { entries, diagnostics };
+  if (assumed.length === 0 && !mentionsGenericTranslation(code)) return { entries, diagnostics };
 
   const report = (severity: Diagnostic["severity"], code: DiagnosticCode, message: string, node: Node) => {
     const start = node?.loc?.start ?? { line: 1, column: 0 };
@@ -121,14 +121,14 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
   }
 
   // ---- imports -------------------------------------------------------------------------------
-  /** local name -> exported Loqua name (`Trans` -> `T`). */
+  /** local name -> exported Generic Translation name (`Trans` -> `T`). */
   const imported = new Map<string, string>();
-  /** `import * as L from "@loqua/react"` */
+  /** `import * as L from "@generic-translation/react"` */
   const namespaces = new Set<string>();
   /** local names of React's Fragment, and of React namespaces/default imports. */
   const fragmentNames = new Set<string>();
   const reactNamespaces = new Set<string>();
-  /** Any import from `@loqua/node` (type-only included) enables `req.t("…")` extraction. */
+  /** Any import from `@generic-translation/node` (type-only included) enables `req.t("…")` extraction. */
   let usesNode = false;
 
   const collectImports = (node: Node): void => {
@@ -136,7 +136,7 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
     if (node.type === "ImportDeclaration" && node.importKind !== "type") {
       const from = node.source.value as string;
       for (const spec of node.specifiers as Node[]) {
-        if (LOQUA_MODULE.test(from)) {
+        if (GENERIC_TRANSLATION_MODULE.test(from)) {
           if (spec.type === "ImportSpecifier" && spec.importKind !== "type") {
             const name = spec.imported.type === "StringLiteral" ? spec.imported.value : spec.imported.name;
             imported.set(spec.local.name, name);
@@ -151,7 +151,7 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
         }
       }
     } else if (node.type === "VariableDeclaration") {
-      // const { T, useLoqua: useL } = require("@loqua/react")
+      // const { T, useGenericTranslation: useL } = require("@generic-translation/react")
       for (const decl of node.declarations as Node[]) {
         const init = decl.init;
         if (
@@ -159,7 +159,7 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
           init.callee.type === "Identifier" &&
           init.callee.name === "require" &&
           init.arguments[0]?.type === "StringLiteral" &&
-          LOQUA_MODULE.test(init.arguments[0].value)
+          GENERIC_TRANSLATION_MODULE.test(init.arguments[0].value)
         ) {
           if (NODE_MODULE.test(init.arguments[0].value)) usesNode = true;
           if (decl.id.type === "Identifier") namespaces.add(decl.id.name);
@@ -175,10 +175,10 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
     }
   };
   for (const stmt of ast.program.body as Node[]) collectImports(stmt);
-  if (imported.size === 0 && namespaces.size === 0 && !usesNode && assumed.length === 0) return { entries, diagnostics, loquaImports: imported };
+  if (imported.size === 0 && namespaces.size === 0 && !usesNode && assumed.length === 0) return { entries, diagnostics, genericTranslationImports: imported };
 
   // ---- name resolution -----------------------------------------------------------------------
-  /** Resolve a JSX tag name to a Loqua export name, "Fragment", or undefined for anything else. */
+  /** Resolve a JSX tag name to a Generic Translation export name, "Fragment", or undefined for anything else. */
   const resolveJsxName = (name: Node): string | undefined => {
     if (name.type === "JSXIdentifier") {
       if (fragmentNames.has(name.name)) return "Fragment";
@@ -221,7 +221,7 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
     return current;
   };
 
-  /** `useLoqua()` / `await getLoqua()` -> "t"; `useDictionary()` / `await getDictionary()` -> "d". */
+  /** `useGenericTranslation()` / `await getGenericTranslation()` -> "t"; `useDictionary()` / `await getDictionary()` -> "d". */
   const classifyInit = (init: Node): Binding => {
     const node = unwrap(init);
     if (node?.type !== "CallExpression") return null;
@@ -489,7 +489,7 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
       // `t(DESCRIPTOR)`: a msg() descriptor, extracted where msg() is called.
       const arg = unwrap(first);
       if (arg.type === "Identifier" && scope.lookup(arg.name) === "m") return;
-      // In @loqua/node code a descriptor may also be imported or live on an object (`MESSAGES.subject`).
+      // In @generic-translation/node code a descriptor may also be imported or live on an object (`MESSAGES.subject`).
       if (usesNode && (arg.type === "Identifier" || arg.type === "MemberExpression")) return;
       report(
         "error",
@@ -555,7 +555,7 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
     }
   };
 
-  /** `msg("…", { context, id })` from @loqua/node: a message declared at module scope. */
+  /** `msg("…", { context, id })` from @generic-translation/node: a message declared at module scope. */
   const handleMsgCall = (call: Node): void => {
     const [first, second] = call.arguments as Node[];
     const source = first ? staticString(first) : undefined;
@@ -631,7 +631,7 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
         if (decl.id.type === "Identifier") scope.declare(decl.id.name, decl.init ? classifyInit(decl.init) : null);
         else {
           declarePattern(decl.id, scope);
-          // const { t } = req   (@loqua/node middleware puts `t` on the request)
+          // const { t } = req   (@generic-translation/node middleware puts `t` on the request)
           const init = decl.init ? unwrap(decl.init) : undefined;
           if (usesNode && decl.id.type === "ObjectPattern" && init && (init.type === "Identifier" || isMember(init))) {
             for (const prop of decl.id.properties as Node[]) {
@@ -714,10 +714,10 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
           if (binding === "t") handleTCall(node, scope);
           else if (binding === "d") handleDCall(node);
         } else if (isMember(callee) && callee.object.type === "Identifier" && callee.property.name === "resolve" && scope.lookup(callee.object.name) === "t") {
-          // t.resolve("…", values) (@loqua/node runtime translation)
+          // t.resolve("…", values) (@generic-translation/node runtime translation)
           handleTCall(node, scope);
         } else if (usesNode && isRequestT(callee, scope)) {
-          // req.t("…") / request.t("…") from loquaExpress / loquaFastify, c.get("t")("…") from loquaHono
+          // req.t("…") / request.t("…") from genericTranslationExpress / genericTranslationFastify, c.get("t")("…") from genericTranslationHono
           handleTCall(node, scope);
         }
         const resolved = resolveCallee(node.callee);
@@ -749,5 +749,5 @@ export function extractFromSource(code: string, file: string, options: ExtractOp
   walk(ast.program, root);
   entries.sort((a, b) => a.line - b.line || a.column - b.column);
   diagnostics.sort((a, b) => a.line - b.line || a.column - b.column);
-  return { entries, diagnostics, topLevelT: programScope?.namesOf("t") ?? [], loquaImports: imported };
+  return { entries, diagnostics, topLevelT: programScope?.namesOf("t") ?? [], genericTranslationImports: imported };
 }

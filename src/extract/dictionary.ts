@@ -1,4 +1,4 @@
-import { hashSourceSync, validateMessage } from "@loqua/core";
+import { hashSourceSync, validateMessage } from "@generic-translation/core";
 import type { Diagnostic, ExtractedEntry } from "./types.js";
 
 export interface DictionaryExtraction {

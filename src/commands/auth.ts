@@ -31,8 +31,8 @@ export async function login(opts: Opts<{ token?: string; email?: string; passwor
     const me = await apiRequest<Me>("/v1/me", { baseUrl: ctx.baseUrl, token });
     user = me.user;
   } else {
-    const email = opts.email || ctx.env.LOQUA_EMAIL || (await ask("Email:", { what: "your email (use --email)" }));
-    const password = opts.password || ctx.env.LOQUA_PASSWORD || (await askSecret("Password:"));
+    const email = opts.email || ctx.env.GENERIC_TRANSLATION_EMAIL || (await ask("Email:", { what: "your email (use --email)" }));
+    const password = opts.password || ctx.env.GENERIC_TRANSLATION_PASSWORD || (await askSecret("Password:"));
     if (!email || !password) throw new CliError("Email and password are required.", { exitCode: EXIT.USAGE });
     const body = opts.signup ? { email, password, name: opts.name || email.split("@")[0] } : { email, password };
     const res = await apiRequest<{ token: string; user: User }>(opts.signup ? "/v1/auth/signup" : "/v1/auth/login", {
@@ -69,7 +69,7 @@ export async function logout(opts: Opts): Promise<void> {
 export async function whoami(opts: Opts): Promise<void> {
   const ctx = resolveContext(opts);
   const auth = requireAuth(ctx);
-  const sourceLabel = { flag: "--api-key flag", env: "LOQUA_API_KEY", session: `stored session (${credentialsPath(ctx.env)})` }[auth.source];
+  const sourceLabel = { flag: "--api-key flag", env: "GENERIC_TRANSLATION_API_KEY", session: `stored session (${credentialsPath(ctx.env)})` }[auth.source];
 
   if (auth.kind === "session") {
     const me = await api<Me>(ctx, "/v1/me");
@@ -98,8 +98,8 @@ export async function whoami(opts: Opts): Promise<void> {
 export function registerAuth(program: Command): void {
   common(program.command("login"))
     .description("log in with email and password (or --token) and store the session")
-    .option("--email <email>", "account email (or LOQUA_EMAIL)")
-    .option("--password <password>", "account password (or LOQUA_PASSWORD); prompted when omitted")
+    .option("--email <email>", "account email (or GENERIC_TRANSLATION_EMAIL)")
+    .option("--password <password>", "account password (or GENERIC_TRANSLATION_PASSWORD); prompted when omitted")
     .option("--token <token>", "store an existing session token instead of logging in")
     .option("--signup", "create a new account instead of logging in")
     .option("--name <name>", "display name for --signup")
