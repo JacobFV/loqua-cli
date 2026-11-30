@@ -1,9 +1,16 @@
 {
-  "name": "loqua",
+  "name": "@loqua/cli",
   "version": "0.1.0",
   "description": "Command line tool for Loqua: extract, translate, and sync your app's strings with AI.",
   "license": "MIT",
-  "author": "Loqua contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JacobFV/loqua-cli.git"
+  },
+  "homepage": "https://github.com/JacobFV/loqua-cli#readme",
+  "bugs": {
+    "url": "https://github.com/JacobFV/loqua-cli/issues"
+  },
   "type": "module",
   "bin": {
     "loqua": "dist/cli.js"
@@ -15,19 +22,23 @@
   },
   "files": [
     "dist",
-    "action",
     "README.md",
     "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node scripts/build-action.mjs",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:action": "node scripts/build-action.mjs",
+    "prepublishOnly": "pnpm run build && pnpm test"
   },
   "keywords": [
     "i18n",
@@ -40,6 +51,7 @@
   ],
   "dependencies": {
     "@babel/parser": "^7.26.0",
+    "@vue/compiler-dom": "^3.5.46",
     "commander": "^12.1.0",
     "picocolors": "^1.1.1",
     "picomatch": "^4.0.2",
@@ -47,8 +59,8 @@
   },
   "devDependencies": {
     "@babel/types": "^7.26.0",
-    "@loqua/core": "link:../core",
-    "@loqua/react": "link:../react",
+    "@loqua/core": "^0.1.0",
+    "@loqua/react": "^0.1.0",
     "@types/node": "^20.17.0",
     "@types/picomatch": "^3.0.1",
     "@types/react": "^19.0.0",

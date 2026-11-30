@@ -233,6 +233,11 @@ describe("framework detection", () => {
     ["remix", { "package.json": { dependencies: { "@remix-run/react": "2" } } }, "remix"],
     ["react router", { "package.json": { devDependencies: { "@react-router/dev": "7" } } }, "react-router"],
     ["plain react", { "package.json": { dependencies: { react: "19" } } }, "react"],
+    ["tanstack start", { "package.json": { dependencies: { react: "19", "@tanstack/react-start": "1" } } }, "tanstack-start"],
+    ["react native", { "package.json": { dependencies: { react: "19", "react-native": "0.76" } } }, "react-native"],
+    ["expo", { "package.json": { dependencies: { react: "19", expo: "52" } } }, "react-native"],
+    ["vue", { "package.json": { dependencies: { vue: "3" }, devDependencies: { vite: "6" } } }, "vue"],
+    ["nuxt", { "package.json": { dependencies: { nuxt: "3" } } }, "vue"],
     ["node", { "package.json": { dependencies: { express: "5" } } }, "node"],
     ["no package.json", {}, "node"],
   ];
@@ -248,5 +253,26 @@ describe("framework detection", () => {
     expect(describeFramework("next-app", root).src).toEqual(["app/**/*.{ts,tsx,js,jsx}", "components/**/*.{ts,tsx,js,jsx}"]);
     writeFiles(root, { "src/app/page.tsx": "" });
     expect(describeFramework("next-app", root).src[0]).toBe("src/**/*.{ts,tsx,js,jsx}");
+  });
+
+  it("includes .vue files when Vue is detected", () => {
+    const root = mk();
+    writeFiles(root, { "package.json": { dependencies: { vue: "3" } }, "src/App.vue": "" });
+    expect(describeFramework("vue", root).src).toEqual(["src/**/*.{ts,tsx,js,jsx,vue}"]);
+    expect(describeFramework("vue", root).packages).toEqual(["@loqua/vue"]);
+  });
+
+  it("adds server directories when a Node backend is detected", () => {
+    const root = mk();
+    writeFiles(root, { "package.json": { dependencies: { vue: "3", express: "5" } }, "src/App.vue": "", "server/index.ts": "", "api/x.ts": "" });
+    const info = describeFramework("vue", root);
+    expect(info.src).toEqual(["src/**/*.{ts,tsx,js,jsx,vue}", "server/**/*.{ts,tsx,js,jsx,vue}", "api/**/*.{ts,tsx,js,jsx,vue}"]);
+    expect(info.packages).toEqual(["@loqua/vue", "@loqua/node"]);
+    const react = mk();
+    writeFiles(react, { "package.json": { dependencies: { react: "19", fastify: "5" } }, "src/main.tsx": "", "src/server/app.ts": "", "routes/a.ts": "" });
+    expect(describeFramework("react", react).src).toEqual(["src/**/*.{ts,tsx,js,jsx}", "routes/**/*.{ts,tsx,js,jsx}"]);
+    const node = mk();
+    writeFiles(node, { "package.json": { dependencies: { express: "5" } }, "server/index.js": "", "lib/x.js": "" });
+    expect(describeFramework("node", node).src).toEqual(["lib/**/*.{ts,tsx,js,jsx}", "server/**/*.{ts,tsx,js,jsx}"]);
   });
 });

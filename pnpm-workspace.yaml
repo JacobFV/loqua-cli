@@ -1,2 +1,7 @@
 allowBuilds:
   esbuild: false
+
+# Local development links. Published ranges in package.json stay real (^0.1.0).
+overrides:
+  "@loqua/core": "link:../core"
+  "@loqua/react": "link:../react"

@@ -6,6 +6,7 @@ import { CONFIG_FILE, normalizeConfig, parseLocaleList, writeConfig, type RawCon
 import { api, resolveContext, type Context } from "../context.js";
 import { ensureGitignored, upsertEnvFile } from "../env.js";
 import { CliError, EXIT } from "../errors.js";
+import { PREPUBLISH_NOTICE } from "../notice.js";
 import { describeFramework, detectFramework, FRAMEWORKS, type Framework } from "../framework.js";
 import { ask, canPrompt, confirm, select } from "../prompt.js";
 import { c, ui } from "../ui.js";
@@ -185,6 +186,7 @@ export async function init(opts: Opts<InitFlags>): Promise<void> {
   if (!projectId) steps.unshift("Run `loqua login`, then `loqua projects create <name> --save` (or copy a project id and API key from the dashboard into .env.local).");
   else if (!apiKey && !hasSession) steps.unshift("Add LOQUA_API_KEY to .env.local (create one with `loqua keys create` after `loqua login`).");
   steps.forEach((step, i) => ui.log(`  ${c.dim(`${i + 1}.`)} ${step}`));
+  if (PREPUBLISH_NOTICE) ui.warn(PREPUBLISH_NOTICE);
   ui.log();
   ui.dim(`Translating ${defaultLocale} (${getLocaleName(defaultLocale)}) into ${locales.map((l) => `${l} (${getLocaleName(l)})`).join(", ") || "no locales yet"}.`);
 
@@ -197,6 +199,7 @@ export async function init(opts: Opts<InitFlags>): Promise<void> {
     envFile: envFile ?? null,
     apiKeyWritten: Boolean(apiKey && envFile),
     nextSteps: steps,
+    notice: PREPUBLISH_NOTICE,
   });
 }
 
