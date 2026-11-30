@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "projectId": "prj_zPmji8ookAifI2VN",
+  "entries": {
+    "17a8777eeee84f2480e1fd0079d7cdd0": {
+      "source": "{count, plural, one {You have one unread message.} other {You have {unread, number} unread messages.}}",
+      "locales": [
+        "es",
+        "ja"
+      ]
+    },
+    "2cc4a37dbcf21ac5c19cddf9e8d76433": {
+      "source": "Welcome back, <0>{name}</0>! Your dashboard is ready.",
+      "locales": [
+        "es",
+        "ja"
+      ]
+    },
+    "920ae25cb7a4df3a77d32690345f40ed": {
+      "source": "Hello {name}, your order has shipped.",
+      "locales": [
+        "es",
+        "ja"
+      ]
+    },
+    "9c7ff289d751c0a52740a0dbefd60bc3": {
+      "source": "Save changes",
+      "locales": [
+        "es",
+        "ja"
+      ]
+    }
+  },
+  "files": {
+    "locales/en/common.json": {
+      "format": "json",
+      "contentHash": "5c497cca2acd1b61e3bff776f3998b09",
+      "fileId": "fil_ympZZqIm1pLbeXfl",
+      "locales": [
+        "es",
+        "ja"
+      ]
+    }
+  }
+}

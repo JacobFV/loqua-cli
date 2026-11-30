@@ -1,0 +1,8 @@
+{
+  "title": "Ajustes",
+  "greeting": "¡Buenos días, {name}!",
+  "actions": {
+    "save": "Guardar",
+    "cancel": "Cancelar y volver"
+  }
+}

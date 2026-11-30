@@ -1,0 +1,6 @@
+{
+  "17a8777eeee84f2480e1fd0079d7cdd0": "{count, plural, one {You have one unread message.} other {You have {unread, number} unread messages.}}",
+  "2cc4a37dbcf21ac5c19cddf9e8d76433": "Welcome back, <0>{name}</0>! Your dashboard is ready.",
+  "920ae25cb7a4df3a77d32690345f40ed": "Hello {name}, your order has shipped.",
+  "9c7ff289d751c0a52740a0dbefd60bc3": "Save changes"
+}
