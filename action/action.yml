@@ -38,9 +38,9 @@ inputs:
     required: false
     default: ""
   cli-version:
-    description: Version of the `loqua` npm package to run.
+    description: Optional. Empty (the default) runs the CLI bundled with this action (`dist/cli.cjs`, no npm needed). Set a version or dist-tag (for example `0.1.0` or `latest`) to run `npx @loqua/cli@<version>` instead.
     required: false
-    default: latest
+    default: ""
   node-version:
     description: Node.js version to install. Set to "" to use the runner's Node.
     required: false
@@ -110,7 +110,12 @@ runs:
         # shellcheck disable=SC2206
         extra=($INPUT_ARGS)
         result_file="$(mktemp)"
-        npx --yes "loqua@${INPUT_CLI_VERSION}" "${args[@]}" "${extra[@]}" > "$result_file"
+        if [ -n "$INPUT_CLI_VERSION" ]; then
+          npx --yes "@loqua/cli@${INPUT_CLI_VERSION}" "${args[@]}" "${extra[@]}" > "$result_file"
+        else
+          # Self-contained bundle committed with the action: every dependency is inlined.
+          node "$GITHUB_ACTION_PATH/dist/cli.cjs" "${args[@]}" "${extra[@]}" > "$result_file"
+        fi
         {
           echo "result<<LOQUA_EOF"
           cat "$result_file"

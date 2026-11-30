@@ -1,5 +1,7 @@
 node_modules
-dist
+# Build output of the npm package. action/dist/cli.cjs is committed on purpose (the GitHub Action runs it).
+/dist
+!/action/dist
 .wrangler
 .env*
 .dev.vars

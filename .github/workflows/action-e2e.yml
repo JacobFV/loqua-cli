@@ -1,0 +1,110 @@
+name: Action e2e
+
+# Runs ./action (the bundled CLI in action/dist/cli.cjs) against the fixture app with the live
+# Loqua API, then checks the written locale files and the pull request flow.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "action/**"
+      - "test-fixtures/action-app/**"
+      - ".github/workflows/action-e2e.yml"
+      - ".github/scripts/assert-action-output.mjs"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: action-e2e
+  cancel-in-progress: false
+
+env:
+  APP: test-fixtures/action-app
+
+jobs:
+  translate:
+    name: translate (create-pr false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the Loqua action
+        id: loqua
+        uses: ./action
+        with:
+          api-key: ${{ secrets.LOQUA_API_KEY }}
+          project-id: ${{ vars.LOQUA_PROJECT_ID }}
+          config: test-fixtures/action-app/loqua.config.json
+          create-pr: "false"
+          args: --timeout 900
+
+      - name: Check the written locale files
+        env:
+          LOQUA_CHANGED: ${{ steps.loqua.outputs.changed }}
+          LOQUA_RESULT: ${{ steps.loqua.outputs.result }}
+        run: node .github/scripts/assert-action-output.mjs "$APP"
+
+      - name: pr-url must be empty without create-pr
+        env:
+          PR_URL: ${{ steps.loqua.outputs.pr-url }}
+        run: test -z "$PR_URL"
+
+  pull-request:
+    name: translate + open pull request (create-pr true)
+    needs: translate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the Loqua action
+        id: loqua
+        uses: ./action
+        with:
+          api-key: ${{ secrets.LOQUA_API_KEY }}
+          project-id: ${{ vars.LOQUA_PROJECT_ID }}
+          config: test-fixtures/action-app/loqua.config.json
+          create-pr: "true"
+          branch-prefix: loqua/e2e-${{ github.run_id }}-${{ github.run_attempt }}-
+          pr-title: "test(e2e): Loqua action output for run ${{ github.run_id }} (closed automatically)"
+          commit-message: "test(e2e): Loqua action output"
+          args: --timeout 900
+
+      - name: Check the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ steps.loqua.outputs.pr-url }}
+          PR_NUMBER: ${{ steps.loqua.outputs.pr-number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PR_URL" ]; then echo "::error::pr-url output is empty"; exit 1; fi
+          echo "Pull request: $PR_URL (#$PR_NUMBER)"
+          files="$(gh pr view "$PR_URL" --json files --jq '.files[].path')"
+          echo "$files"
+          for f in "$APP/public/_loqua/es.json" "$APP/public/_loqua/ja.json" "$APP/locales/es/common.json" "$APP/locales/ja/common.json"; do
+            grep -qxF "$f" <<<"$files" || { echo "::error::$f is not in the pull request"; exit 1; }
+          done
+          state="$(gh pr view "$PR_URL" --json state --jq .state)"
+          test "$state" = "OPEN"
+
+      - name: Check the committed locale files
+        run: node .github/scripts/assert-action-output.mjs "$APP"
+
+      - name: Close the pull request and delete its branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ steps.loqua.outputs.pr-url }}
+          BRANCH: loqua/e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.ref_name }}
+        run: |
+          set -uo pipefail
+          if [ -n "$PR_URL" ]; then
+            gh pr close "$PR_URL" --comment "Closed by the action-e2e workflow after its checks." || true
+          fi
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            git push origin --delete "$BRANCH"
+          fi
+          echo "Cleaned up $BRANCH"

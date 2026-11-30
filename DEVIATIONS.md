@@ -1,4 +1,4 @@
-# Deviations and clarifications (`loqua` CLI)
+# Deviations and clarifications (`@loqua/cli`)
 
 Nothing here contradicts SPEC.md's wire contracts. The message format, hash, HTTP routes,
 `loqua.config.json` fields and the JSX serialization rules are all used exactly as specified.
@@ -31,6 +31,24 @@ The items below record choices made where the spec is silent, plus additive extr
    (`en_us` → false), so the CLI runs `standardizeLocale` first, in both config and flags,
    and then validates the result. The spec gives `"en_us" -> "en-US"` as the intended
    standardization.
+7a. **Other runtimes.** `@loqua/react-native` and `@loqua/tanstack-start` imports are treated
+    exactly like `@loqua/react`. For `@loqua/node`: `msg("…", { context, id })` produces an entry
+    (kind `msg`); `t(x)` with a non-literal identifier or member expression is *not* an error in
+    files that import `@loqua/node` (it is assumed to be a `msg()` descriptor) or when `x` is a
+    local `msg()` binding; `req.t` / `request.t` / `const { t } = req` / Hono `c.get("t")` are
+    recognized only in files that import something (type-only imports count) from
+    `@loqua/node`, because the middleware may be installed elsewhere and `.t` is too generic a
+    name to extract everywhere; the first parameter of `withRequestLocale`'s callback is a `t`;
+    `t.resolve("…")` is extracted; `tx()` never is.
+7b. **Vue.** `.vue` files are parsed with `@vue/compiler-dom` (`parseMode: "sfc"`). Script
+    blocks go through the Babel extractor with their positions preserved. In templates, `t` is
+    every top-level `useLoqua()` binding of `<script setup>`, `t` itself whenever a script
+    imports from a Loqua module (the Options API `setup()` convention), and `$t`; shadowing by
+    `v-for` / slot props is not tracked. `<T>` follows the `@loqua/vue` README's normative
+    "Serialization" section. `<Branch>` keys end up in JavaScript object key order (integer-like
+    keys first, ascending) because `serializeJsx` reads `Object.keys(branches)`; the runtime
+    builds the same object. A `nested_t` warning is reported for `<T>` inside `<T>`, as for JSX.
+    Templates with a non-HTML `lang` are skipped.
 
 ## Translate pipeline
 
@@ -84,8 +102,13 @@ A lock with another `version` or another `projectId` is treated as empty. The al
 `lint` (alias of `validate`), `config` (alias of `configure`), `login --signup/--name`,
 `extract --out`, `validate --strict`, `status --watch/--limit`, `download --job/--all`,
 `api --query` with `:projectId` expansion, `--cwd`, `--api-url`, `--quiet`, `--no-color`.
-`init` has `--framework`, `--create-project [name]`, `--org`, `--no-env`. For the `node`
-framework, `init` suggests `locales/[locale].json` instead of `public/_loqua/...`.
+`init` has `--framework`, `--create-project [name]`, `--org`, `--no-env`. For the `node` and
+`react-native` frameworks, `init` suggests `locales/[locale].json` instead of
+`public/_loqua/...`. Framework ids added beyond the spec: `tanstack-start`, `react-native`,
+`vue` (also Nuxt). Server directories (`server`, `api`, `routes`, `src/server`) are added to
+`src` when a Node server dependency is found. `init`'s next steps end with a "not on npm yet"
+line controlled by `PREPUBLISH_NOTICE` in `src/notice.ts` (also returned as `notice` in
+`--json`); set it to `null` after publishing.
 
 ## Response shapes
 
@@ -93,9 +116,28 @@ List endpoints are accepted either bare (`[...]`) or wrapped (`{ items | project
 jobs: [...] }`), and single records either bare or as `{ project: {...} }`. This guards
 against small API shape differences. The deployed API returns bare shapes, as in the spec.
 
+## Packaging
+
+The unscoped npm name `loqua` is taken, so the package is **`@loqua/cli`** (bin `loqua`),
+following SPEC.md Addendum 2 "Publishing convention". `files` is `dist`, `README.md`,
+`LICENSE` (the action is consumed from GitHub, not npm). `@loqua/core` is bundled into `dist/`
+through tsup `noExternal`, so it is a devDependency (`^0.1.0`) rather than a dependency.
+
+## GitHub Action
+
+The action runs `action/dist/cli.cjs`, an esbuild bundle (CommonJS, minified, Node 20) of the
+CLI with all dependencies, including Babel's parser and `@vue/compiler-dom`, so it works
+without npm. It is committed (`.gitignore` ignores `/dist` but not `action/dist`). Its banner
+carries `loqua-action-build: <hash>` of `src/**` plus the version and dependency ranges, and
+`test/action-bundle.test.ts` fails when it is stale. `cli-version` now defaults to `""` (use
+the bundle); a non-empty value runs `npx @loqua/cli@<version>`. The API key permissions the
+action needs are `translations:enqueue` and `project:read` (job status and downloads), plus
+`files:read` / `files:write` for `files` and `translations:write` for publishing.
+
 ## Tooling
 
-`pnpm-workspace.yaml` contains only `allowBuilds: { esbuild: false }`. It is required by
-recent pnpm, and it is not a workspace. `@loqua/core` (`link:../core`) is bundled into
-`dist/` through tsup `noExternal`. `@loqua/react` (`link:../react`) is a devDependency used
-only by the parity test, which skips when `../react/dist` is absent.
+`pnpm-workspace.yaml` holds `allowBuilds: { esbuild: false }` and `overrides` that link
+`@loqua/core` and `@loqua/react` to `../core` / `../react` for local development. It has no
+`packages:` key: it is not a workspace. `@loqua/react` is a devDependency used only by the
+parity test, which skips when `../react/dist` is absent; `test/node-parity.test.ts` imports
+`../node/dist/index.js` directly and skips when it is absent.

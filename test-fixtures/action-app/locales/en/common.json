@@ -1,0 +1,8 @@
+{
+  "title": "Settings",
+  "greeting": "Good morning, {name}!",
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel and go back"
+  }
+}

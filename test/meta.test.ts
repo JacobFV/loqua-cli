@@ -44,6 +44,12 @@ describe("GitHub Action", () => {
     expect(text).toContain("translate --config");
     expect(text).toContain("gh pr create");
   });
+  it("runs the bundled CLI by default and npx @loqua/cli only when cli-version is set", () => {
+    expect(text).toContain(`node "$GITHUB_ACTION_PATH/dist/cli.cjs"`);
+    expect(text).toContain(`npx --yes "@loqua/cli@\${INPUT_CLI_VERSION}"`);
+    expect(text).not.toMatch(/npx[^\n]*\bloqua@/);
+    expect(text).toMatch(/^ {2}cli-version:\n(?:.*\n){2} {4}default: ""$/m);
+  });
   it("never interpolates inputs directly into shell scripts", () => {
     const runBlocks = text.split(/^\s+run: \|$/m).slice(1).map((block) => block.split(/^\s{4}- name:/m)[0]!);
     expect(runBlocks).toHaveLength(3);
